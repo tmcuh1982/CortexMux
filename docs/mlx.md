@@ -63,6 +63,131 @@ To check the deployment separately from CortexMux:
 curl -sS --max-time 15 https://mac-studio.example-tailnet.ts.net/v1/models
 ```
 
+## Think and strict JSON Schema on oMLX
+
+Declare `think` and `strict_json_schema` on a `structured_output` route.
+The adapter requires an explicit oMLX behavior binding for the exact model and
+server version before requesting strict decoding. To set Think, the binding
+must enable the reasoning control with a configurable oMLX behavior rule.
+Set `max_tokens` on the route or call as required by the behavior profile.
+
+The three routes below are application settings. Set `OMLX_VERSION` to your
+deployment's version and adjust the loopback port and token limits as needed.
+The example uses the explicit offline syntax policy. Supply a suitable live
+attestation when your deployment requires live qualification.
+
+```python
+import os
+
+from pydantic import BaseModel
+
+from cortexmux import CortexMux
+from cortexmux.behavior import (
+    BehaviorBinding,
+    BehaviorProfile,
+    BehaviorRules,
+    ModelIdentity,
+    SyntaxFixture,
+)
+from cortexmux.core.config import CortexMuxConfig, ModelProfile, RoutingConfig, TaskModelRoute
+
+
+class Proposal(BaseModel):
+    summary: str
+
+
+server_version = os.environ["OMLX_VERSION"]
+deployments = {
+    "octave-qwen4": ("Qwen4-35B-A3B-oQ4e-mtp", True),
+    "octave-gemma": ("gemma-4-31b-it-4bit", False),
+    "octave-inkling": ("Inkling-2-Mini-oQ4e-mtp", False),
+}
+bindings = {}
+profiles = {}
+for profile_name, (model, think) in deployments.items():
+    identity = ModelIdentity(server="omlx", server_version=server_version, model=model)
+    behavior = BehaviorProfile(
+        profile_id=profile_name,
+        revision=1,
+        provider="omlx",
+        identity=identity,
+        rules=BehaviorRules(reasoning="omlx", omlx_configurable_think=True),
+        fixtures=(SyntaxFixture(raw='{"summary":"Synthetic fixture"}', accepted=True),),
+    )
+    bindings[model] = BehaviorBinding(
+        profile=behavior, identity=identity, qualification_policy="offline"
+    )
+    profiles[profile_name] = ModelProfile(
+        structured_output=TaskModelRoute(
+            provider="omlx",
+            model=model,
+            think=think,
+            strict_json_schema=True,
+            options={"max_tokens": 4096},
+        )
+    )
+
+config = CortexMuxConfig.model_validate(
+    {
+        "providers": {
+            "omlx": {
+                "enabled": True,
+                "base_url": "http://127.0.0.1:8000/v1",
+                "server_version": server_version,
+                "behavior_profiles": bindings,
+            }
+        },
+        "routing": RoutingConfig(profiles=profiles),
+    }
+)
+
+prompt = "Propose a concise correction for the supplied documentation typo."
+with CortexMux(config) as mux:
+    result = mux.structured(
+        prompt,
+        json_schema=Proposal.model_json_schema(),
+        model_profile="octave-qwen4",
+    )
+```
+
+oMLX receives `chat_template_kwargs.enable_thinking` when Think is specified
+and the caller's schema under `response_format.json_schema` with
+`strict: true`. CortexMux validates the finished assistant content locally.
+A server warning that strict enforcement was unavailable, an incomplete
+response, invalid JSON, or a schema violation raises a typed exception with the
+request ID. The adapter makes a single inference request. The server must
+support constrained decoding for the deployed model and schema.
+Local validation verifies the returned JSON. Verifying that the server used
+its grammar requires deployment-level testing.
+[oMLX Chat Completions models](https://github.com/jundot/omlx/blob/main/omlx/api/openai_models.py)
+and [strict-enforcement warning](https://github.com/jundot/omlx/pull/1564).
+
+For Gemma 4 with Think enabled, set `reasoning_parser = "gemma_4"` in the
+**oMLX model profile** so the server can apply the JSON grammar after reasoning.
+An isolated deployment test with that parser returned reasoning separately from
+strict JSON. After checking your deployment, set `think=True` in the Gemma route
+or pass it for one call. Think expresses a request to the server. Check
+`result.raw_metadata["behavior"]["reasoning_present"]` for nonempty
+`message.reasoning_content` in the actual response.
+
+```python
+with CortexMux(config) as mux:
+    result = mux.structured(
+        prompt,
+        json_schema=Proposal.model_json_schema(),
+        model_profile="octave-gemma",
+        think=True,
+    )
+```
+
+Existing applications can still construct an `MLXProvider` with
+`strict_json_schema=True` and explicit oMLX bindings to enforce strict decoding
+on every structured call through that instance. To migrate UniversRobot, put its
+Think choices and `strict_json_schema=true` on the corresponding routes and
+have the Goose launcher pass `model_profile` and the proposal schema. Once all
+calls that require strict decoding select such a route, remove the
+instance-wide strict setting. Keep the reasoning parser in the server profile.
+
 ## Authentication and supported tasks
 
 Environment overrides are `CORTEXMUX_MLX_ENABLED` and `CORTEXMUX_MLX_BASE_URL`.
@@ -73,10 +198,11 @@ The `api_key_env` setting can select another environment variable.
 
 Supported tasks are text generation, text-only chat, and locally validated JSON
 output. Allowed options are `max_tokens`, `temperature`, and `top_p`.
-JSON output is prompted with the supplied schema and validated locally;
-server-side constrained decoding is not assumed. Invalid JSON, schema
-violations, truncated completions, and unexpected tool calls raise typed errors.
-Streaming, tools, images, and thinking controls are not implemented.
+JSON output is prompted with the supplied schema and validated locally.
+Compatible oMLX bindings support Think and strict routes request server-side
+constrained decoding. Invalid JSON, schema violations, truncated completions,
+and unexpected tool calls raise typed errors. The transport handles
+non-streaming, text-only requests.
 
 Model listing returns configured task defaults only. Explicit model identifiers
 are accepted and checked by the server when a request is sent. Health status

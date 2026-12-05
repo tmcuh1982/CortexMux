@@ -40,6 +40,10 @@ class BaseProvider(ABC):
     def supports(self, task: TaskType, model: str | None = None) -> bool:
         """Return whether this provider accepts the task and optional model."""
 
+    def supports_strict_json_schema(self, model: str | None) -> bool:
+        """Return whether this model can use server-enforced JSON Schema."""
+        return False
+
     @abstractmethod
     async def execute(self, request: CortexRequest) -> CortexResponse:
         """Execute one normalized request."""

@@ -115,6 +115,30 @@ with CortexMux.from_env(config_path="config.toml") as mux:
 Provider headers are secret values. Do not commit credentials. Remote hosts
 must be explicitly allowed and are never used as a silent fallback.
 
+### Structured output decoding
+
+Set `think = true` or `think = false` on a `structured_output` route to
+request a reasoning mode on providers that support it. Omit `think` to leave
+the choice to the provider. An explicit `think=True` or `think=False` in
+`structured()` or `astructured()` takes precedence over the route.
+
+`strict_json_schema = true` requires server-enforced decoding with the
+caller's JSON Schema. A true value on the selected route, the call, or the
+MLX provider instance is sufficient to require strict decoding. A false value
+cannot cancel a strict requirement from another source. An unsupported
+provider or model fails before inference. Use the non-streaming structured
+methods for strict routes.
+
+A named `model_profile` takes precedence over `routing.active_profile`.
+Supplying either `provider` or `model` explicitly bypasses the profile's target
+and settings, even if it would select the same target. The explicit call
+arguments and any instance-wide strict policy still apply. The selected
+provider, model, and request ID are available through `result.routing`.
+
+The full oMLX example configures three named routes, exact model bindings, and
+the server-side prerequisite for Gemma 4.
+[Think and strict JSON Schema on oMLX](mlx.md#think-and-strict-json-schema-on-omlx).
+
 ## Per-model temperature defaults
 
 Providers may declare inclusive temperature bounds for each model through

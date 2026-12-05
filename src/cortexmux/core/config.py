@@ -272,6 +272,8 @@ class TaskModelRoute(BaseModel):
     provider: str = Field(min_length=1)
     model: str = Field(min_length=1)
     options: dict[str, str | int | float | bool | list[str]] = Field(default_factory=dict)
+    think: bool | None = Field(default=None, strict=True)
+    strict_json_schema: bool = Field(default=False, strict=True)
 
 
 class ModelProfile(BaseModel):
@@ -285,6 +287,14 @@ class ModelProfile(BaseModel):
     vision: TaskModelRoute | None = None
     embedding: TaskModelRoute | None = None
     decision: TaskModelRoute | None = None
+
+    @model_validator(mode="after")
+    def structured_settings_require_structured_route(self) -> ModelProfile:
+        """Validate that decoding settings apply to structured output routes only."""
+        for route in (self.chat, self.text_generation, self.vision, self.embedding, self.decision):
+            if route is not None and (route.think is not None or route.strict_json_schema):
+                raise ValueError("think and strict_json_schema require a structured_output route")
+        return self
 
     def route_for(self, task: TaskType) -> TaskModelRoute | None:
         """Return the configured route for a model-backed task."""

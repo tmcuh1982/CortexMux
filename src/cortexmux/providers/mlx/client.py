@@ -80,6 +80,27 @@ class MLXClient:
                 timeout=self._timeout if timeout is None else timeout,
                 follow_redirects=False,
             ) as streamed:
+                response_format = payload.get("response_format")
+                schema_format = (
+                    response_format.get("json_schema")
+                    if isinstance(response_format, dict)
+                    else None
+                )
+                warning = streamed.headers.get("warning", "").lower()
+                if (
+                    isinstance(schema_format, dict)
+                    and schema_format.get("strict") is True
+                    and (
+                        "response_format strict json_schema not enforced" in warning
+                        or "response_format not enforced" in warning
+                    )
+                ):
+                    if private_audit is not None:
+                        private_audit["status_code"] = streamed.status_code
+                    raise ProviderResponseError(
+                        "oMLX reported that it did not enforce the requested JSON Schema.",
+                        **context,
+                    )
                 body = await read_bounded(streamed, context=context, audit=private_audit)
                 # aiter_bytes already decodes Content-Encoding; do not decode it twice.
                 response = httpx.Response(streamed.status_code, content=body)

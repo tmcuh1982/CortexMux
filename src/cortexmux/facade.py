@@ -860,12 +860,14 @@ class CortexMux:
         model_profile: str | None = None,
         system: str | None = None,
         think: bool | None = None,
+        strict_json_schema: bool = False,
         timeout: float | None = None,
         measurement_context: MeasurementContext | None = None,
         **options: Any,
     ) -> StructuredResponse:
         """Generate structured JSON with optional exact measurement context."""
         schema = response_model.model_json_schema() if response_model else json_schema
+        profile_name = model_profile or self.config.routing.active_profile
         request = StructuredOutputRequest(
             prompt=prompt,
             provider=provider,
@@ -874,6 +876,7 @@ class CortexMux:
             json_schema=schema,
             system=system,
             think=think,
+            strict_json_schema=strict_json_schema,
             timeout=timeout,
             options=options,
         )
@@ -891,9 +894,14 @@ class CortexMux:
                 except ValidationError:
                     diagnostic = dict((response.raw_metadata or {}).get("behavior", {}))
                     diagnostic["category"] = "schema"
+                    routing = response.routing
                     error = StructuredOutputValidationError(
                         "Structured output does not match the response model.",
                         provider=response.provider,
+                        model=routing.selected_model if routing else response.model,
+                        model_profile=profile_name
+                        if routing and routing.routing_reason == "configured_model_profile"
+                        else None,
                         request_id=response.request_id,
                         behavior=diagnostic,
                     )
@@ -931,6 +939,7 @@ class CortexMux:
         model_profile: str | None = None,
         system: str | None = None,
         think: bool | None = None,
+        strict_json_schema: bool = False,
         timeout: float | None = None,
         measurement_context: MeasurementContext | None = None,
         **options: Any,
@@ -946,6 +955,7 @@ class CortexMux:
                 model_profile=model_profile,
                 system=system,
                 think=think,
+                strict_json_schema=strict_json_schema,
                 timeout=timeout,
                 measurement_context=measurement_context,
                 **options,

@@ -45,6 +45,7 @@ class BehaviorRules(ContractModel):
     think_prefix: bool = False
     json_fence: bool = False
     reasoning: Literal["unsupported", "mlx", "deepseek", "omlx"] = "unsupported"
+    omlx_configurable_think: bool = False
     reasoning_budget: bool = False
     sampling: tuple[Literal["temperature", "top_p"], ...] = ()
     output_cap_scope: Literal["unknown", "answer", "reasoning_and_answer"] = "unknown"
@@ -55,6 +56,8 @@ class BehaviorRules(ContractModel):
     def serialize_rules(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         """Preserve the canonical export and fingerprints of existing manifests."""
         data: dict[str, Any] = handler(self)
+        if not self.omlx_configurable_think:
+            data.pop("omlx_configurable_think", None)
         if self.measurement_presentation is None:
             data.pop("measurement_presentation", None)
         return data
@@ -62,6 +65,8 @@ class BehaviorRules(ContractModel):
     @model_validator(mode="after")
     def coherent_budget(self) -> BehaviorRules:
         """Reject budget support without a supported reasoning translation."""
+        if self.omlx_configurable_think and self.reasoning != "omlx":
+            raise ValueError("Configurable oMLX Think requires oMLX reasoning translation")
         if self.reasoning_budget and self.reasoning != "mlx":
             raise ValueError("Reasoning budget requires a reasoning translation")
         return self

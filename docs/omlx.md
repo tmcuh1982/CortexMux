@@ -58,5 +58,11 @@ with CortexMux(config) as mux:
     print(reply.parsed)
 ```
 
+For route-level Think and strict JSON Schema, use the
+[configurable oMLX example](mlx.md#think-and-strict-json-schema-on-omlx).
+A custom behavior profile can declare `omlx_configurable_think = true` with
+`reasoning = "omlx"`. The bundled profiles retain their reasoning-disabled
+contract.
+
 Set `OMLX_API_KEY` for a deployment that requires credentials. The configuration
 loader also supports `CORTEXMUX_OMLX_ENABLED` and `CORTEXMUX_OMLX_BASE_URL`.

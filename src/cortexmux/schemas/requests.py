@@ -56,6 +56,7 @@ class StructuredOutputRequest(CortexRequest):
     json_schema: dict[str, Any] | None = None
     system: str | None = None
     think: bool | None = None
+    strict_json_schema: bool = Field(default=False, strict=True)
 
 
 class DecisionRequest(CortexRequest):

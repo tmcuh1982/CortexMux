@@ -60,6 +60,7 @@ class BehaviorDiagnostic(BaseModel):
     finish_reason: str | None = None
     usage: UsageMetadata | None = None
     reasoning_tokens: int | None = None
+    reasoning_present: bool | None = None
     transformations: list[str] = Field(default_factory=list)
     category: str = "compatibility"
     response_body_truncated: bool = False
@@ -109,6 +110,7 @@ async def execute_behavior(
     server_version: str | None,
     client: CompletionClient,
     observe_version: Callable[[], Awaitable[str | None]] | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> StructuredResponse:
     """Validate, translate, execute and diagnose one resolved structured call."""
     profile = binding.profile
@@ -164,7 +166,11 @@ async def execute_behavior(
             raise InvalidRequestError("Behavior profile requires max_tokens.")
         if request.think is not None and profile.rules.reasoning == "unsupported":
             raise UnsupportedTaskError("Reasoning controls are not supported by this profile.")
-        if provider == "omlx" and request.think is not False:
+        if (
+            provider == "omlx"
+            and not profile.rules.omlx_configurable_think
+            and request.think is not False
+        ):
             raise UnsupportedTaskError("oMLX requires explicit think=False.")
         if options.thinking_budget is not None and (
             not profile.rules.reasoning_budget or request.think is not True
@@ -200,10 +206,12 @@ async def execute_behavior(
             if (value := getattr(options, name)) is not None:
                 controls[name] = value
         if request.think is not None:
-            if profile.rules.reasoning == "mlx":
-                controls["enable_thinking"] = request.think
-            elif profile.rules.reasoning == "omlx":
+            if profile.rules.reasoning == "omlx" or (
+                profile.rules.reasoning == "mlx" and binding.identity.server == "omlx"
+            ):
                 controls["chat_template_kwargs"] = {"enable_thinking": request.think}
+            elif profile.rules.reasoning == "mlx":
+                controls["enable_thinking"] = request.think
             else:
                 controls["thinking"] = {"type": "enabled" if request.think else "disabled"}
         if options.thinking_budget is not None:
@@ -219,6 +227,9 @@ async def execute_behavior(
             diagnostic.observed_server_version = observed
         diagnostic.category = "transport"
         diagnostic.transmitted_parameters = controls
+        if response_format is not None:
+            payload["response_format"] = response_format
+            diagnostic.transmitted_parameters["response_format"] = "strict_json_schema"
         data = await client.complete(
             payload, request_id=request.request_id, timeout=request.timeout, private_audit=audit
         )
@@ -285,23 +296,31 @@ async def execute_behavior(
             or not isinstance(message.get("content"), str)
         ):
             raise ProviderResponseError("Response has no valid assistant text.")
-        if provider == "omlx" and (
-            message.get("reasoning_content")
-            or message.get("reasoning")
-            or (diagnostic.reasoning_tokens or 0) > 0
-            or any(
-                marker in message["content"].lower()
-                for marker in ("<think>", "[think]", "<|channel>thought")
+        if binding.identity.server == "omlx":
+            reasoning = message.get("reasoning_content")
+            diagnostic.reasoning_present = isinstance(reasoning, str) and bool(reasoning.strip())
+        if (
+            provider == "omlx"
+            and request.think is False
+            and (
+                message.get("reasoning_content")
+                or message.get("reasoning")
+                or (diagnostic.reasoning_tokens or 0) > 0
+                or any(
+                    marker in message["content"].lower()
+                    for marker in ("<think>", "[think]", "<|channel>thought")
+                )
             )
         ):
             diagnostic.category = "reasoning"
             raise ProviderResponseError("oMLX returned reasoning for a reasoning-disabled call.")
         diagnostic.category = "syntax"
+        allow_envelope = response_format is None and options.normalization == "profile"
         try:
             normalized, transforms = normalize_envelope(
                 message["content"],
-                think_prefix=profile.rules.think_prefix and options.normalization == "profile",
-                json_fence=profile.rules.json_fence and options.normalization == "profile",
+                think_prefix=profile.rules.think_prefix and allow_envelope,
+                json_fence=profile.rules.json_fence and allow_envelope,
             )
             diagnostic.transformations = transforms
             if options.capture_private:

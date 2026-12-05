@@ -61,12 +61,19 @@ class MLXProvider(BaseProvider):
         server_version: str | None = None,
         check_openapi_version: bool = False,
         behavior_profiles: dict[str, BehaviorBinding] | None = None,
+        strict_json_schema: bool = False,
     ) -> None:
         self.name = name
         self.client = client
         self._server_version = server_version
         self._behaviors = dict(behavior_profiles or {})
         validate_bindings(self._behaviors, self.name)
+        if strict_json_schema and (
+            not self._behaviors
+            or any(binding.identity.server != "omlx" for binding in self._behaviors.values())
+        ):
+            raise InvalidRequestError("Strict JSON Schema requires explicit oMLX bindings.")
+        self._strict_json_schema = strict_json_schema
         self._check_openapi_version = check_openapi_version
         self._models = tuple(dict.fromkeys(models or []))
 
@@ -117,9 +124,33 @@ class MLXProvider(BaseProvider):
             )
         return task in _TASKS
 
+    def supports_strict_json_schema(self, model: str | None) -> bool:
+        """Require an oMLX binding for this exact model."""
+        binding = self._behaviors.get(model or "")
+        return binding is not None and binding.identity.server == "omlx"
+
     async def execute(self, request: CortexRequest) -> CortexResponse:
         """Validate and normalize a completed text or JSON answer."""
+        context = {"provider": self.name, "request_id": request.request_id}
         binding = self._behaviors.get(request.model or "")
+        response_format = None
+        if isinstance(request, StructuredOutputRequest) and (
+            self._strict_json_schema or request.strict_json_schema
+        ):
+            if not self.supports_strict_json_schema(request.model):
+                raise UnsupportedTaskError(
+                    "Strict JSON Schema requires an oMLX binding for this model.", **context
+                )
+            if request.json_schema is None:
+                raise InvalidRequestError("Strict JSON output requires a JSON Schema.", **context)
+            response_format = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "cortexmux_output",
+                    "strict": True,
+                    "schema": request.json_schema,
+                },
+            }
         if binding is not None:
             return await execute_behavior(
                 request,
@@ -127,6 +158,7 @@ class MLXProvider(BaseProvider):
                 provider=self.name,
                 server_version=self._server_version,
                 client=self.client,
+                response_format=response_format,
                 observe_version=(
                     lambda: self.client.server_version(
                         request_id=request.request_id, timeout=request.timeout
@@ -135,7 +167,6 @@ class MLXProvider(BaseProvider):
                 if self._check_openapi_version
                 else None,
             )
-        context = {"provider": self.name, "request_id": request.request_id}
         if self.name == "omlx":
             raise UnsupportedTaskError(
                 "oMLX requires a bound structured output profile.", **context

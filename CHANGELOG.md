@@ -4,6 +4,16 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+## [1.2.0rc5] - 2026-12-05
+
+### Added
+
+- Configure Think and required strict JSON Schema on named structured output
+  routes. Bound oMLX models receive the caller's schema for constrained decoding
+  and retain local validation and request diagnostics.
+- Allow application-provided oMLX behavior profiles to opt into configurable
+  Think. The bundled reasoning-disabled profiles retain their existing contract.
+
 ## [1.2.0rc4] - 2026-11-19
 
 ### Added

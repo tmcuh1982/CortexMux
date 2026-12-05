@@ -8,12 +8,17 @@ from time import perf_counter
 
 from cortexmux.core.capabilities import TemperatureSetting
 from cortexmux.core.config import CortexMuxConfig
-from cortexmux.core.exceptions import ModelNotFoundError, ModelSelectionError, UnsupportedTaskError
+from cortexmux.core.exceptions import (
+    CortexMuxError,
+    ModelNotFoundError,
+    ModelSelectionError,
+    UnsupportedTaskError,
+)
 from cortexmux.core.registry import ProviderRegistry
 from cortexmux.providers.base import BaseProvider
 from cortexmux.schemas.common import RoutingMetadata
 from cortexmux.schemas.progress import ProgressCallback
-from cortexmux.schemas.requests import CortexRequest
+from cortexmux.schemas.requests import CortexRequest, StructuredOutputRequest
 from cortexmux.schemas.responses import CortexResponse, StreamEvent
 
 
@@ -106,13 +111,37 @@ class Router:
         """Select and execute a request, adding complete routing metadata."""
         started_at = datetime.now(UTC)
         started_clock = perf_counter()
-        provider, model, reason = self.select(request)
-        await self._ensure_model_is_available(provider, model, request)
-        selected_request = self._selected_request(request, provider, model, reason)
-        if on_progress is None:
-            response = await provider.execute(selected_request)
-        else:
-            response = await provider.execute_with_progress(selected_request, on_progress)
+        try:
+            provider, model, reason = self.select(request)
+        except CortexMuxError as exc:
+            if isinstance(request, StructuredOutputRequest):
+                exc.context.setdefault("request_id", request.request_id)
+                if request.model_profile is not None:
+                    exc.context.setdefault("requested_model_profile", request.model_profile)
+                if request.provider is None and request.model is None:
+                    profile_name = request.model_profile or self.config.routing.active_profile
+                    if profile_name is not None:
+                        exc.context.setdefault("model_profile", profile_name)
+            raise
+        profile_name = request.model_profile or self.config.routing.active_profile
+        try:
+            selected_request = self._selected_request(request, provider, model, reason)
+            await self._ensure_model_is_available(provider, model, request)
+            if on_progress is None:
+                response = await provider.execute(selected_request)
+            else:
+                response = await provider.execute_with_progress(selected_request, on_progress)
+        except CortexMuxError as exc:
+            if isinstance(request, StructuredOutputRequest):
+                exc.context.update(
+                    provider=provider.name,
+                    model=model,
+                    request_id=request.request_id,
+                    routing_reason=reason,
+                )
+                if reason == "configured_model_profile":
+                    exc.context["model_profile"] = profile_name
+            raise
         finished_at = datetime.now(UTC)
         response.routing = RoutingMetadata(
             requested_provider=request.provider,
@@ -131,8 +160,8 @@ class Router:
     async def stream(self, request: CortexRequest) -> AsyncGenerator[StreamEvent, None]:
         """Select a provider/model and stream a normalized request."""
         provider, model, reason = self.select(request)
+        selected_request = self._selected_request(request, provider, model, reason, streaming=True)
         await self._ensure_model_is_available(provider, model, request)
-        selected_request = self._selected_request(request, provider, model, reason)
         stream = provider.stream(selected_request)
         try:
             async for event in stream:
@@ -148,9 +177,12 @@ class Router:
         provider: BaseProvider,
         model: str | None,
         reason: str,
+        *,
+        streaming: bool = False,
     ) -> CortexRequest:
         """Merge profile and model defaults without overriding explicit request options."""
         options: dict[str, str | int | float | bool | list[str]] = {}
+        route = None
         if reason == "configured_model_profile":
             profile = self.config.routing.profile_for(request.model_profile)
             route = profile.route_for(request.task) if profile is not None else None
@@ -161,9 +193,32 @@ class Router:
             if setting is not None:
                 options["temperature"] = setting.value
         options.update(request.options)
-        return request.model_copy(
-            update={"provider": provider.name, "model": model, "options": options}
-        )
+        resolved: dict[str, object] = {
+            "provider": provider.name,
+            "model": model,
+            "options": options,
+        }
+        if isinstance(request, StructuredOutputRequest):
+            think = request.think
+            strict = request.strict_json_schema
+            if route is not None:
+                if think is None:
+                    think = route.think
+                strict = strict or route.strict_json_schema
+            if strict and (streaming or not provider.supports_strict_json_schema(model)):
+                raise UnsupportedTaskError(
+                    "Strict JSON Schema is unavailable for the selected route and mode.",
+                    provider=provider.name,
+                    model=model,
+                    request_id=request.request_id,
+                    model_profile=(
+                        request.model_profile or self.config.routing.active_profile
+                        if route is not None
+                        else None
+                    ),
+                )
+            resolved.update(think=think, strict_json_schema=strict)
+        return request.model_copy(update=resolved)
 
     @staticmethod
     def _ensure_support(provider: BaseProvider, request: CortexRequest, model: str | None) -> None:
