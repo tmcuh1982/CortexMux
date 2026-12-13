@@ -214,6 +214,9 @@ async def execute_behavior(
                 controls["enable_thinking"] = request.think
             else:
                 controls["thinking"] = {"type": "enabled" if request.think else "disabled"}
+        if profile.rules.inkling_zero_budget and request.think is False:
+            controls["chat_template_kwargs"] = {"reasoning_effort": "none"}
+            controls["thinking_budget"] = 0
         if options.thinking_budget is not None:
             controls["thinking_budget"] = options.thinking_budget
         payload = {"model": binding.selector or request.model, "messages": messages, **controls}
@@ -303,7 +306,8 @@ async def execute_behavior(
             provider == "omlx"
             and request.think is False
             and (
-                message.get("reasoning_content")
+                (profile.rules.inkling_zero_budget and diagnostic.reasoning_tokens != 0)
+                or message.get("reasoning_content")
                 or message.get("reasoning")
                 or (diagnostic.reasoning_tokens or 0) > 0
                 or any(

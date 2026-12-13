@@ -6,6 +6,9 @@ base_url = "http://127.0.0.1:8080/v1"
 [providers.mlx.coordinator]
 path = "~/.local/share/cortexmux/inference.sqlite3"
 resource_group = "mac-studio-main"
+# "wait" or "recover" authorizes same-origin GET /admin/api/stats.
+# Both require complete activity counters. Keep off on inference-only proxies.
+activity_policy = "off"
 priority = "normal"
 strategy = "model_affinity"
 max_queue_size = 500

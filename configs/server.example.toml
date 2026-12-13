@@ -1,0 +1,39 @@
+# Installed on the inference host. SSH clients only need the gateway token.
+[server]
+port = 18787
+max_requests = 64
+max_tokens = 4096
+
+[server.models.qwen]
+studio_profile = true
+provider = "mlx_vlm"
+model = "Qwen4-35B-A3B-oQ4e-mtp"
+
+[server.models.inkling]
+studio_profile = true
+provider = "mlx_vlm"
+model = "Inkling-2-Mini-oQ4e-mtp"
+
+[server.models.gemma]
+studio_profile = true
+provider = "mlx_vlm"
+model = "gemma-4-31b-it-4bit"
+
+[server.models.embedding]
+provider = "mlx_vlm"
+model = "mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ"
+kind = "embeddings"
+
+[providers.ollama]
+enabled = false
+[providers.comfyui]
+enabled = false
+[providers.mlx_vlm]
+enabled = true
+base_url = "http://127.0.0.1:8081/v1"
+server_version = "0.8.5"
+defaults.vision = "Inkling-2-Mini-oQ4e-mtp"
+[providers.mlx_vlm.coordinator]
+path = "~/.local/share/cortexmux/server.sqlite3"
+resource_group = "studio"
+activity_policy = "off"

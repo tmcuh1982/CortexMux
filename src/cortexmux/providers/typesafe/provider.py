@@ -16,6 +16,7 @@ from cortexmux.core.exceptions import (
 )
 from cortexmux.core.types import TaskType
 from cortexmux.providers.base import BaseProvider
+from cortexmux.providers.mlx.client import MLXClient
 from cortexmux.providers.typesafe.client import TypeSafeClient
 from cortexmux.providers.typesafe.omlx import OmlxDecisionClient
 from cortexmux.providers.typesafe.studio import StudioDecisionClient
@@ -105,6 +106,13 @@ class TypeSafeProvider(BaseProvider):
             raise InvalidRequestError(
                 "TypeSafe decision options are not supported.", provider=self.name
             )
+        return await self.evaluate_questions(self.client, request)
+
+    @staticmethod
+    async def evaluate_questions(
+        client: TypeSafeClient | StudioDecisionClient | MLXClient, request: DecisionRequest
+    ) -> DecisionResponse:
+        """Submit typed questions and verify each answer against the original rubric."""
         payload = {
             "state": request.state,
             "model": request.model,
@@ -113,33 +121,35 @@ class TypeSafeProvider(BaseProvider):
                 for key, question in request.questions.items()
             },
         }
-        data = await self.client.evaluate(
+        data = await client.evaluate(
             payload, request_id=request.request_id, timeout=request.timeout
         )
         raw_answers = data.get("answers")
         model = data.get("model")
         if not isinstance(raw_answers, dict) or set(raw_answers) != set(request.questions):
             raise ProviderResponseError(
-                "TypeSafe answer IDs do not match questions.", provider=self.name
+                "TypeSafe answer IDs do not match questions.", provider=TypeSafeProvider.name
             )
         if not isinstance(model, str) or not model:
-            raise ProviderResponseError("TypeSafe response model is missing.", provider=self.name)
+            raise ProviderResponseError(
+                "TypeSafe response model is missing.", provider=TypeSafeProvider.name
+            )
         answers: dict[str, DecisionAnswer] = {}
         for key, question in request.questions.items():
             try:
                 answer = _ANSWER_ADAPTER.validate_python(raw_answers[key])
             except ValidationError:
                 raise ProviderResponseError(
-                    "TypeSafe answer is invalid.", provider=self.name
+                    "TypeSafe answer is invalid.", provider=TypeSafeProvider.name
                 ) from None
             if not _answer_matches_question(answer, question):
                 raise ProviderResponseError(
-                    "TypeSafe answer does not match its question.", provider=self.name
+                    "TypeSafe answer does not match its question.", provider=TypeSafeProvider.name
                 )
             answers[key] = answer
         usage = _usage(data.get("usage"))
         return DecisionResponse(
-            provider=self.name,
+            provider=TypeSafeProvider.name,
             model=model,
             request_id=request.request_id,
             answers=answers,

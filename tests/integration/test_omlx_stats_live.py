@@ -9,7 +9,7 @@ import pytest
 from cortexmux.core.config import CortexMuxConfig
 from cortexmux.core.security import validate_provider_url
 from cortexmux.providers.mlx.client import validate_mlx_base_url
-from cortexmux.providers.mlx.telemetry import read_capacity
+from cortexmux.providers.mlx.telemetry import read_snapshot
 
 pytestmark = [
     pytest.mark.integration,
@@ -26,7 +26,9 @@ async def test_live_omlx_stats() -> None:
     provider = os.getenv("CORTEXMUX_OMLX_STATS_PROVIDER", "mlx")
     assert provider in ("mlx", "mlx_lm", "mlx_vlm", "omlx")
     mlx = getattr(config.providers, provider)
-    assert mlx.enabled and mlx.coordinator and mlx.coordinator.stats_probe_budgets
+    assert mlx.enabled and mlx.coordinator
+    monitor = mlx.coordinator.activity_policy != "off"
+    assert monitor or mlx.coordinator.stats_probe_budgets
     url = validate_provider_url(
         validate_mlx_base_url(mlx.base_url),
         allow_remote_hosts=config.core.allow_remote_hosts,
@@ -34,6 +36,8 @@ async def test_live_omlx_stats() -> None:
     )
     key = mlx.api_key.get_secret_value() if mlx.api_key else os.getenv(mlx.api_key_env)
     async with httpx.AsyncClient(trust_env=False) as client, asyncio.timeout(0.8):
-        samples = await read_capacity(client, url, key, mlx.coordinator.stats_probe_budgets)
-    if not samples:
+        snapshot = await read_snapshot(client, url, key, mlx.coordinator.stats_probe_budgets)
+    if monitor and snapshot.activity == "unknown":
+        pytest.fail("No trustworthy activity counters.")
+    if mlx.coordinator.stats_probe_budgets and not snapshot.memory:
         pytest.fail("No valid capacity signal. Check admin authorization, server schema and guard.")

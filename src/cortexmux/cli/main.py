@@ -14,6 +14,8 @@ from rich.table import Table
 from cortexmux import CortexMux
 from cortexmux.cli.codex_lab import app as codex_lab_app
 from cortexmux.cli.queue import app as queue_app
+from cortexmux.cli.remote import app as remote_app
+from cortexmux.cli.remote import start as start_server
 from cortexmux.core.config import CortexMuxConfig
 from cortexmux.core.exceptions import (
     ConfigurationError,
@@ -36,6 +38,8 @@ config_app = typer.Typer(help="Inspect configuration.")
 workflows_app = typer.Typer(help="Inspect and validate ComfyUI workflows.")
 app.add_typer(codex_lab_app, name="codex-lab")
 app.add_typer(queue_app, name="queue")
+app.add_typer(remote_app, name="remote")
+app.command("serve")(start_server)
 app.add_typer(models_app, name="models")
 app.add_typer(image_app, name="image")
 app.add_typer(data_app, name="data")

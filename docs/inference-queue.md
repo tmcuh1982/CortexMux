@@ -65,7 +65,7 @@ The sweep removes expired waiting jobs, expired cooldowns, stale probes
 and memory observations. It deletes events older than 30 days for jobs
 that have left the queue. The 5000-event cap per group still applies.
 Group policy records remain in place. An expired active lease is marked
-as quarantined and its token is retained for manual recovery. A clock
+as quarantined and its token is retained for reconciliation. A clock
 change cannot revive a lease once the sweep has marked it expired.
 
 SQLite reuses free pages normally. If at least 1 MiB and 25% of the file
@@ -81,6 +81,45 @@ are Unix timestamps. purged counts deleted rows and quarantined counts
 unresolved reservations at the last sweep. compaction indicates skipped,
 pending, completed, failed or incomplete. The top-level quarantined
 count is the current count for the selected group.
+
+## External activity and automatic recovery
+
+Set `activity_policy` inside the provider coordinator section. The default
+`"off"` keeps existing policies and does not request activity statistics.
+Changing the policy requires draining all producers and using a fresh
+shared file as described above. All aliases must point to the same server.
+
+- `"wait"` checks activity before granting a slot. If another client is
+  loading a model, prefilling, generating or waiting, the group waits and
+  polls again after one second. A healthy local lease is never preempted.
+  Expired reservations still require manual recovery.
+- `"recover"` also lets a waiting request reconcile an expired or uncertain
+  reservation. The group needs two consecutive complete idle snapshots
+  for the same expired token. Probe starts must be at least five seconds
+  and less than twelve seconds apart. Activity, an incomplete result or a
+  missed confirmation resets the sequence. Recovery removes only the old
+  reservation. It never resends its payload. The requesting client retains
+  its original deadline. With no waiting clients no background polling occurs.
+
+Both modes authorize the same-origin admin stats GET with the configured
+credential, independently of memory budgets. They require a positive
+model_memory_max, global and per-model active and waiting counters and
+per-model loading, prefilling, generation, waiting and activity details.
+An unavailable endpoint, stale response or missing field prevents admission
+and raises ProviderCapacityError. Keep the policy off on deployments that
+only expose inference endpoints. An idle sample is consumed on admission.
+Quarantine checks are shared across clients and use five-second polling.
+
+The CLI status reports the policy and the last unconsumed observation with
+its timestamp. Metrics count external_inference_detected and
+external_loading_detected observations. During reconciliation the source
+of work is ambiguous, so events use server_inference and server_loading.
+The first idle confirmation records idle_confirmation_pending and the
+second records lease_recovered. No admin payload or external client ID is
+retained. A polling snapshot cannot prevent an independent client from
+starting work after a check, detect all short jobs or guarantee that a
+server reports all work. Use automatic recovery only with trusted,
+uncached counters for the exact inference server.
 
 ## Inspection and recovery
 
@@ -117,7 +156,7 @@ them with workload estimates and the canonical server model ID after alias
 resolution. Use identical budgets across group members. Drain the group
 and use a fresh database when changing its policy.
 
-An idle group elects one polling client at most once every five seconds
+With activity monitoring off, a group elects one polling client at most once every five seconds
 while requests are queued. SQLite locks are released before HTTP. The
 probe has a maximum budget of 800 ms within admission time. The reader
 rejects redirects and bodies over 256 KiB. It uses the enabled memory
@@ -130,7 +169,7 @@ The admin response and credentials are never written to SQLite.
 
 To check the deployment without running inference, set
 `CORTEXMUX_OMLX_STATS_CONFIG` to an approved TOML file with mlx enabled and
-a probe budget. Set `CORTEXMUX_OMLX_STATS_PROVIDER=mlx_vlm` or `mlx_lm` to
+a probe budget or an activity policy. Set `CORTEXMUX_OMLX_STATS_PROVIDER=mlx_vlm` or `mlx_lm` to
 select a different adapter. Run `.venv/bin/pytest -q tests/integration/test_omlx_stats_live.py`.
 This optional test reads one snapshot without modifying the queue.
 

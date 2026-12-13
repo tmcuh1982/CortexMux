@@ -6,7 +6,7 @@ import os
 import tomllib
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from platformdirs import user_config_dir
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
@@ -405,9 +405,41 @@ class WebConfig(BaseModel):
         return value
 
 
+class ServerModel(BaseModel):
+    """Fixed inference target exposed under a public alias."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    provider: Literal["mlx", "mlx_vlm", "mlx_lm", "omlx"]
+    model: str = Field(min_length=1, max_length=256)
+    kind: Literal["text", "embeddings", "systemone"] = "text"
+    studio_profile: bool = False
+    capture_private: bool = False
+
+
+class ServerConfig(BaseModel):
+    """Loopback-only HTTP service settings. Starting the service is explicit."""
+
+    model_config = ConfigDict(extra="forbid")
+    models: dict[str, ServerModel] = Field(default_factory=dict, max_length=128)
+    port: int = Field(18787, ge=1024, le=65535)
+    max_tokens: int = Field(4096, ge=1, le=65536)
+    max_requests: int = Field(64, ge=1, le=512)
+
+    @field_validator("models")
+    @classmethod
+    def validate_aliases(cls, value: dict[str, ServerModel]) -> dict[str, ServerModel]:
+        """Keep public model aliases printable and unambiguous."""
+        import re
+
+        if any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}", alias) for alias in value):
+            raise ValueError("Invalid server model alias.")
+        return value
+
+
 class CortexMuxConfig(BaseModel):
     """Complete CortexMux configuration."""
 
+    server: ServerConfig = Field(default_factory=ServerConfig)
     core: CoreConfig = Field(default_factory=CoreConfig)
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
     routing: RoutingConfig = Field(default_factory=RoutingConfig)

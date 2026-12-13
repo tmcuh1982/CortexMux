@@ -2,14 +2,20 @@
 
 > One interface. Multiple models. Full control.
 
-[![CI](https://github.com/example/cortexmux/actions/workflows/ci.yml/badge.svg)](https://github.com/example/cortexmux/actions)
+[![CI](https://github.com/tmcuh1982/CortexMux/actions/workflows/ci.yml/badge.svg)](https://github.com/tmcuh1982/CortexMux/actions)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 CortexMux is a modular, local-first Python library for routing AI tasks across
 language models, vision models, ComfyUI image workflows, and deterministic
-data-analysis engines. Version 1.2.0 adds a [shared SQLite inference queue](docs/inference-queue.md)
-with automatic maintenance. See the [release notes](docs/release-1.2.0.md).
+data-analysis engines. Version 1.3.0 introduces a central inference server with
+API contract v2 and a [shared SQLite queue](docs/inference-queue.md).
+See the [release notes](docs/release-1.3.0.md).
+
+## Central server (API contract v2)
+
+Use [CortexMux Server](docs/server.md) to share an MLX inference queue
+between HTTP applications and `cortexmux remote` clients over an SSH tunnel.
 
 ## Features
 

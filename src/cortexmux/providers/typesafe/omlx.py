@@ -17,11 +17,3 @@ class OmlxDecisionClient(MLXClient):
         return {
             "models": [{"name": m.get("id")} for m in catalog if m.get("model_type") == "decision"]
         }
-
-    async def evaluate(
-        self, payload: dict[str, Any], *, request_id: str, timeout: float | None = None
-    ) -> dict[str, Any]:
-        """Evaluate named questions with the selected server-managed model."""
-        return await self._json_request(
-            "POST", "/systemone", payload=payload, request_id=request_id, timeout=timeout
-        )

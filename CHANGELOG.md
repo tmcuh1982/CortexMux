@@ -4,6 +4,22 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
+### Added
+
+- Bind Studio structured calls to exact oMLX profiles, verify Think and strict
+  JSON, and expose authenticated request receipts with physical attempts.
+  Add central vision, embeddings and SystemOne contracts and CLI support.
+
+- Serve text, chat and structured requests from a central loopback
+  [inference server](docs/server.md) with a shared SQLite queue, model
+  aliases, bearer authentication and a remote CLI over SSH forwarding.
+
+- Detect external model loading and request activity before MLX admission.
+  Optionally reconcile quarantined attempts using two fresh idle observations.
+  See [activity policies](docs/inference-queue.md#external-activity-and-automatic-recovery).
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

@@ -20,8 +20,9 @@ from cortexmux.core.exceptions import (
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
-from cortexmux.providers.mlx.telemetry import read_capacity
-from cortexmux.queue import AttemptGuard, MemoryObservation, QueueConfig, SQLiteQueue
+from cortexmux.providers.mlx.receipt import current_receipt
+from cortexmux.providers.mlx.telemetry import read_snapshot
+from cortexmux.queue import AttemptGuard, QueueConfig, ServerSnapshot, SQLiteQueue
 
 
 def validate_mlx_base_url(base_url: str) -> str:
@@ -96,6 +97,20 @@ class MLXClient:
             private_audit=private_audit,
         )
 
+    async def embeddings(self, payload: dict[str, Any], *, request_id: str) -> dict[str, Any]:
+        """Run an embedding batch through the same admission queue."""
+        return await self._json_request(
+            "POST", "/embeddings", payload=payload, request_id=request_id
+        )
+
+    async def evaluate(
+        self, payload: dict[str, Any], *, request_id: str, timeout: float | None = None
+    ) -> dict[str, Any]:
+        """Evaluate a server-managed SystemOne model through the shared queue."""
+        return await self._json_request(
+            "POST", "/systemone", payload=payload, request_id=request_id, timeout=timeout
+        )
+
     async def _json_request(
         self,
         method: str,
@@ -107,14 +122,24 @@ class MLXClient:
         private_audit: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         async def send() -> dict[str, Any]:
-            return await self._send(
-                method,
-                path,
-                payload=payload,
-                request_id=request_id,
-                timeout=timeout,
-                private_audit=private_audit,
-            )
+            receipt = current_receipt.get() if method == "POST" else None
+            try:
+                result = await self._send(
+                    method,
+                    path,
+                    payload=payload,
+                    request_id=request_id,
+                    timeout=timeout,
+                    private_audit=private_audit,
+                )
+
+                if receipt and payload:
+                    receipt.observe(result, payload)
+                return result
+            except BaseException as exc:
+                if receipt and receipt.attempts:
+                    receipt.attempts[-1]["error"] = type(exc).__name__
+                raise
 
         if self.queue is None or method != "POST" or payload is None:
             return await send()
@@ -122,15 +147,15 @@ class MLXClient:
             raise ProviderCapacityError("Closed MLX queue.")
         budgets = self.queue.c.stats_probe_budgets
 
-        async def probe() -> dict[str, MemoryObservation]:
-            return await read_capacity(self._client, self.base_url, self._api_key, budgets)
+        async def probe() -> ServerSnapshot:
+            return await read_snapshot(self._client, self.base_url, self._api_key, budgets)
 
         task = asyncio.create_task(
             self.queue.run(
                 str(payload.get("model", "")),
                 send,
                 before_attempt=self._before_attempt,
-                probe=probe if budgets else None,
+                probe=probe if budgets or self.queue.c.activity_policy != "off" else None,
                 retry=payload.get("stream", False) is False
                 and not any(k in payload for k in ("tools", "functions")),
             )
@@ -161,6 +186,9 @@ class MLXClient:
                 timeout=self._timeout if timeout is None else timeout,
                 follow_redirects=False,
             ) as streamed:
+                receipt = current_receipt.get()
+                if receipt and method == "POST" and receipt.attempts:
+                    receipt.attempts[-1]["status_code"] = streamed.status_code
                 response_format = payload.get("response_format") if payload is not None else None
                 schema_format = (
                     response_format.get("json_schema")

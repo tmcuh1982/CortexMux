@@ -80,7 +80,15 @@ class MemoryBudget(BaseModel):
     margin: NonNegativeInt
 
 
-CapacityProbe = Callable[[], Awaitable[dict[str, MemoryObservation]]]
+class ServerSnapshot(BaseModel):
+    """Content-free observations from one server poll."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    activity: Literal["unknown", "idle", "inference", "loading", "both"] = "unknown"
+    memory: dict[str, MemoryObservation] = Field(default_factory=dict)
+
+
+CapacityProbe = Callable[[], Awaitable[ServerSnapshot | dict[str, MemoryObservation]]]
 
 
 class QueueConfig(BaseModel):
@@ -90,6 +98,7 @@ class QueueConfig(BaseModel):
     path: Path = Path("~/.local/share/cortexmux/inference.sqlite3")
     resource_group: str | None = Field(None, min_length=1)
     aliases: dict[str, str] = Field(default_factory=dict)
+    activity_policy: Literal["off", "wait", "recover"] = "off"
     stats_probe_budgets: dict[str, MemoryBudget] = Field(default_factory=dict, max_length=128)
     priority: Literal["interactive", "normal", "background"] = "normal"
     strategy: Literal["fifo", "model_affinity"] = "model_affinity"
@@ -127,6 +136,8 @@ class SQLiteQueue:
         self.path = config.path.expanduser().absolute()
         self.g = _hash(config.resource_group or endpoint)
         exclude = {"path", "resource_group", "priority", "queue_timeout", "total_timeout"}
+        if config.activity_policy == "off":
+            exclude.add("activity_policy")
         if not config.stats_probe_budgets:
             exclude.add("stats_probe_budgets")
         self.policy = _hash(config.model_dump_json(exclude=exclude))
@@ -195,6 +206,9 @@ class SQLiteQueue:
                         != self.policy
                     ):
                         raise ProviderCapacityError("Incompatible group policy.")
+                    if self.c.activity_policy != "off":
+                        db.execute("""CREATE TABLE IF NOT EXISTS activity(
+                            g PRIMARY KEY, observed REAL, state TEXT, token TEXT)""")
                     if maintain:
                         self._maintain(db)
                     yield db
@@ -239,6 +253,10 @@ class SQLiteQueue:
             )
             db.execute("DELETE FROM observations WHERE observed<=?", (now - 5,))
             db.execute("DELETE FROM probes WHERE started<=?", (now - 5,))
+            if db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity'"
+            ).fetchone():
+                db.execute("DELETE FROM activity WHERE observed<=?", (now - 12,))
             db.execute("DELETE FROM cooldown WHERE until<=?", (now,))
             db.execute(
                 """DELETE FROM events WHERE at<? AND NOT EXISTS
@@ -330,15 +348,61 @@ class SQLiteQueue:
             ),
         )
 
-    def _finish_probe(self, key: str, samples: dict[str, MemoryObservation]) -> None:
+    def _finish_probe(
+        self, key: str, result: ServerSnapshot | dict[str, MemoryObservation]
+    ) -> None:
+        snapshot = result if isinstance(result, ServerSnapshot) else ServerSnapshot(memory=result)
         with self._transaction() as db:
-            if not db.execute(
-                "UPDATE probes SET finished=1 WHERE g=? AND owner=? AND finished=0", (self.g, key)
-            ).rowcount:
+            probe = db.execute(
+                "SELECT started FROM probes WHERE g=? AND owner=? AND finished=0", (self.g, key)
+            ).fetchone()
+            if not probe:
                 return
-            for model, sample in samples.items():
+            started = probe[0]
+            db.execute("UPDATE probes SET finished=1 WHERE g=?", (self.g,))
+            if not 0 <= time.time() - started < 1:
+                snapshot = ServerSnapshot()
+            for model, sample in snapshot.memory.items():
                 self._record_sample(db, model, sample)
-            self._event(db, key, "probe_completed" if samples else "probe_unavailable")
+            monitored = self.c.activity_policy != "off"
+            valid = snapshot.activity != "unknown" if monitored else bool(snapshot.memory)
+            self._event(db, key, "probe_completed" if valid else "probe_unavailable")
+            if monitored:
+                self._record_activity(db, key, started, snapshot.activity)
+
+    def _record_activity(
+        self, db: sqlite3.Connection, key: str, started: float, state: str
+    ) -> None:
+        # Only a reservation already expired when this probe began can be reconciled.
+        expired = db.execute(
+            "SELECT id,token FROM jobs WHERE g=? AND token IS NOT NULL AND lease<=?",
+            (self.g, started),
+        ).fetchone()
+        token = expired["token"] if expired else None
+        previous = db.execute("SELECT * FROM activity WHERE g=?", (self.g,)).fetchone()
+        if state in ("loading", "both"):
+            self._event(db, key, "external_loading_detected" if not expired else "server_loading")
+        if state in ("inference", "both"):
+            self._event(
+                db, key, "external_inference_detected" if not expired else "server_inference"
+            )
+        if expired and state == "idle" and self.c.activity_policy == "recover":
+            if (
+                previous
+                and previous["token"] == token
+                and previous["state"] == "idle"
+                and 5 <= started - previous["observed"] < 12
+            ):
+                self._event(db, expired["id"], "lease_recovered")
+                db.execute(
+                    "DELETE FROM jobs WHERE g=? AND token=? AND lease<=?", (self.g, token, started)
+                )
+                token = None
+            else:
+                self._event(db, expired["id"], "idle_confirmation_pending")
+        db.execute(
+            "INSERT OR REPLACE INTO activity VALUES(?,?,?,?)", (self.g, started, state, token)
+        )
 
     def recover(self, token: str) -> None:
         """Release only an expired attempt after independently confirming server idle."""
@@ -349,6 +413,9 @@ class SQLiteQueue:
             ).fetchone()
             if not row:
                 raise ProviderCapacityError("No matching expired lease.")
+            if self.c.activity_policy != "off":
+                db.execute("DELETE FROM activity WHERE g=?", (self.g,))
+                db.execute("DELETE FROM probes WHERE g=?", (self.g,))
             self._event(db, row[0], "lease_recovered")
             db.execute("DELETE FROM jobs WHERE g=? AND token=?", (self.g, token))
 
@@ -362,7 +429,11 @@ class SQLiteQueue:
                 self._event(db, row[0], "queue_expired")
                 db.execute("DELETE FROM jobs WHERE id=?", (row[0],))
             if (
-                db.execute("SELECT count(*) FROM jobs WHERE g=?", (self.g,)).fetchone()[0]
+                db.execute(
+                    """SELECT count(*) FROM jobs WHERE g=? AND NOT
+                   (? AND token IS NOT NULL AND lease<=?)""",
+                    (self.g, self.c.activity_policy == "recover", now),
+                ).fetchone()[0]
                 >= self.c.max_queue_size
             ):
                 raise ProviderQueueFullError("Queue full.")
@@ -395,20 +466,34 @@ class SQLiteQueue:
             active = db.execute(
                 "SELECT lease FROM jobs WHERE g=? AND token IS NOT NULL", (g,)
             ).fetchone()
-            if active:
-                if active[0] <= now:
-                    raise ProviderCapacityError("Expired lease requires reconciliation.")
+            monitored = self.c.activity_policy != "off"
+            if active and active[0] > now:
                 return None
+            if active and self.c.activity_policy != "recover":
+                raise ProviderCapacityError("Expired lease requires reconciliation.")
+            if monitored and not probe:
+                raise ProviderCapacityError("Server activity probe required.")
             if probe:
                 previous = db.execute(
                     "SELECT started,finished FROM probes WHERE g=?", (g,)
                 ).fetchone()
-                if not previous or not 0 <= now - previous[0] < 5:
+                interval = 5 if active or not monitored else 1
+                if not previous or not 0 <= now - previous[0] < interval:
+                    if monitored and previous and not previous[1]:
+                        db.execute("DELETE FROM activity WHERE g=?", (g,))
                     db.execute("INSERT OR REPLACE INTO probes VALUES(?,?,?,0)", (g, key, now))
                     self._event(db, key, "probe_started")
                     return ""  # An empty token schedules a probe without taking the slot.
                 if not previous[1] and now - previous[0] < 1:
                     return None
+                if monitored:
+                    activity = db.execute(
+                        "SELECT state FROM activity WHERE g=? AND observed=?", (g, previous[0])
+                    ).fetchone()
+                    if not activity or activity[0] == "unknown":
+                        raise ProviderCapacityError("Server activity could not be confirmed.")
+                    if active or activity[0] != "idle":
+                        return None
             db.execute("DELETE FROM cooldown WHERE g=? AND until<=?", (g, now))
             samples = {
                 r["m"]: r
@@ -461,6 +546,10 @@ class SQLiteQueue:
             winner = min(eligible, key=rank)
             if winner["id"] != key:
                 return None
+            if monitored:
+                # A pre-dispatch observation cannot authorize a second call or a recovery.
+                db.execute("DELETE FROM activity WHERE g=?", (g,))
+                db.execute("DELETE FROM probes WHERE g=?", (g,))
             token = uuid4().hex
             db.execute(
                 "UPDATE jobs SET token=?,attempt=attempt+1,lease=? WHERE id=?",
@@ -566,7 +655,7 @@ class SQLiteQueue:
                         await asyncio.to_thread(self._transition, key, token, "queue_cancelled")
                     raise
                 if token == "" and probe is not None:
-                    samples = {}
+                    samples: ServerSnapshot | dict[str, MemoryObservation] = {}
                     try:
                         async with asyncio.timeout(
                             min(0.8, c.lease_seconds / 3, limit - time.monotonic() + start)

@@ -56,6 +56,23 @@ def select(
                 ]
                 for table in ("jobs", "events", "cooldown")
             }
+            ctx.obj["activity_policy"] = settings.coordinator.activity_policy
+            if db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity'"
+            ).fetchone():
+                observation = db.execute(
+                    "SELECT observed,state,token FROM activity WHERE g=?", (queue.g,)
+                ).fetchone()
+                if observation:
+                    ctx.obj["server_activity"] = {
+                        "observed_at": observation["observed"],
+                        "state": observation["state"],
+                        "idle_confirmation_pending": observation["state"] == "idle"
+                        and any(
+                            j["token"] and j["token"] == observation["token"]
+                            for j in ctx.obj["jobs"]
+                        ),
+                    }
             if db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='maintenance'"
             ).fetchone():
@@ -82,6 +99,8 @@ def status(ctx: typer.Context) -> None:
                 ),
                 active=sum(j["lease"] > now for j in jobs if j["token"]),
                 quarantined=sum(j["lease"] <= now for j in jobs if j["token"]),
+                activity_policy=ctx.obj["activity_policy"],
+                last_server_observation=ctx.obj.get("server_activity"),
                 maintenance=ctx.obj.get("maintenance"),
                 cooling_models=sum(c["until"] > now for c in ctx.obj["cooldown"]),
             )

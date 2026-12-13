@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cortexmux"
-version = "1.2.0"
+version = "1.3.0"
 description = "A modular, local-first router for AI and deterministic data-analysis tasks."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -29,6 +29,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+server = ["uvicorn>=0.30,<1", "starlette>=0.49,<2"]
 openai = ["openai[realtime]>=3.8.0,<4"]
 comfyui = ["websockets>=12,<16"]
 data = ["numpy>=1.26", "pandas>=2.2"]
@@ -38,9 +39,11 @@ excel = ["openpyxl>=3.1"]
 visualization = ["matplotlib>=3.8"]
 yaml = ["PyYAML>=6,<7"]
 all = [
-  "cortexmux[openai,comfyui,data,polars,duckdb,excel,visualization,yaml]",
+  "cortexmux[server,openai,comfyui,data,polars,duckdb,excel,visualization,yaml]",
 ]
 dev = [
+  "uvicorn>=0.30,<1",
+  "starlette>=0.49,<2",
   "build>=1.2",
   "hatchling>=1.25",
   "coverage[toml]>=7.5",
