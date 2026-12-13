@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
+import secrets
 from pathlib import Path
 from typing import Any
 
@@ -159,3 +162,87 @@ def submit(
     except (OSError, ValueError, RecursionError):
         raise typer.BadParameter("Expected a JSON object up to 1 MiB.") from None
     typer.echo(json.dumps(_call(ctx, "/v1/" + operation, data), ensure_ascii=False))
+
+
+image_app = typer.Typer(help="Render or edit an image on the Studio.", no_args_is_help=True)
+app.add_typer(image_app, name="image")
+
+
+def _image(
+    ctx: typer.Context,
+    model: str,
+    prompt: str,
+    output: Path,
+    size: str,
+    steps: int,
+    seed: int | None,
+    binding_id: str | None,
+    image: Path | None,
+) -> None:
+    from cortexmux.providers.mflux import MAX_BYTES, ImageOptions
+
+    if output.suffix.lower() != ".png" or output.exists() or not output.parent.is_dir():
+        raise typer.BadParameter("Choose a new PNG file in an existing directory.")
+    try:
+        options = ImageOptions(
+            prompt=prompt,
+            size=size,
+            steps=steps,
+            seed=seed if seed is not None else secrets.randbits(32),
+        )
+    except ValueError:
+        raise typer.BadParameter("Invalid prompt, size, steps or seed.") from None
+    body = {"model": model, **options.model_dump(), "binding_id": binding_id}
+    if image is not None:
+        try:
+            if not image.is_file() or image.stat().st_size > MAX_BYTES:
+                raise ValueError
+            body["image_base64"] = base64.b64encode(image.read_bytes()).decode()
+        except (OSError, ValueError):
+            raise typer.BadParameter("Expected an image up to 6 MiB.") from None
+    result = _call(ctx, "/v1/images/edits" if image else "/v1/images/generations", body)
+    try:
+        png = base64.b64decode(result["data"][0]["b64_json"], validate=True)
+        if (
+            not png.startswith(b"\x89PNG\r\n\x1a\n")
+            or len(png) > MAX_BYTES
+            or hashlib.sha256(png).hexdigest() != result["audit"]["output_sha256"]
+        ):
+            raise ValueError
+        with output.open("xb") as file:
+            file.write(png)
+    except (ValueError, TypeError, KeyError, IndexError, OSError):
+        typer.echo("Cannot validate or save the returned PNG.", err=True)
+        raise typer.Exit(3) from None
+    typer.echo(json.dumps({"output": str(output), "audit": result["audit"]}))
+
+
+@image_app.command("generate")
+def generate_image(
+    ctx: typer.Context,
+    prompt: str = typer.Option(...),
+    output: Path = typer.Option(...),
+    model: str = "qwen-image-2.1",
+    size: str = "512x512",
+    steps: int = 24,
+    seed: int | None = None,
+    binding_id: str | None = None,
+) -> None:
+    """Generate a new PNG from a text prompt."""
+    _image(ctx, model, prompt, output, size, steps, seed, binding_id, None)
+
+
+@image_app.command("edit")
+def edit_image(
+    ctx: typer.Context,
+    prompt: str = typer.Option(...),
+    image: Path = typer.Option(..., exists=True, dir_okay=False),
+    output: Path = typer.Option(...),
+    model: str = "qwen-image-2.1",
+    size: str = "512x512",
+    steps: int = 24,
+    seed: int | None = None,
+    binding_id: str | None = None,
+) -> None:
+    """Edit a local reference using a natural language instruction."""
+    _image(ctx, model, prompt, output, size, steps, seed, binding_id, image)

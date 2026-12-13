@@ -4,6 +4,16 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
+### Added
+
+- Run offline Qwen Image 2.1 generation and reference editing through
+  MFLUX on Apple Silicon. The central server shares its mlx_vlm SQLite
+  queue with both image operations and records attempts and PNG digests.
+- Add authenticated image endpoints and the `remote image generate` and
+  `remote image edit` commands. See the [Studio setup](docs/mflux.md).
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

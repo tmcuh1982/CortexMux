@@ -7,7 +7,7 @@ outside this queue. Existing local CLI commands keep their original behavior.
 
 ## Start the server
 
-Install `cortexmux[server]==1.3.0` from the release wheel on the server.
+Install `cortexmux[server]==1.4.0` from the release wheel on the server.
 Copy [the server example](../configs/server.example.toml) and edit the aliases,
 provider endpoint and model IDs. Each target must be an enabled mlx, mlx_lm,
 mlx_vlm or omlx provider with a coordinator. Use the same path and resource
@@ -161,6 +161,12 @@ the history endpoint.
   `{"model":"decision","state":"test","questions":{"q":{"type":"noul","instructions":"Is this a test?"}}}`.
   Typed noul, choice and score answers are validated against the questions.
   The example deployment has no decision alias. There is no chat fallback.
+
+## Optional local image processing
+
+Version 1.4.0 adds [MFLUX generation and editing](mflux.md) under the
+same bearer and SQLite queue. The edit endpoint accepts a larger 9 MiB body.
+These routes are opt-in. The existing HTTP contract remains at version 2.
 
 ## macOS user services
 

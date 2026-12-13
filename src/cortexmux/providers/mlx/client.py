@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -143,8 +144,19 @@ class MLXClient:
 
         if self.queue is None or method != "POST" or payload is None:
             return await send()
-        if self._closed:
-            raise ProviderCapacityError("Closed MLX queue.")
+        return await self.run_queued(
+            str(payload.get("model", "")),
+            send,
+            retry=payload.get("stream", False) is False
+            and not any(k in payload for k in ("tools", "functions")),
+        )
+
+    async def run_queued(
+        self, model: str, send: Callable[[], Awaitable[dict[str, Any]]], *, retry: bool
+    ) -> dict[str, Any]:
+        """Run one workload using the same SQLite queue, probes and attempt guard."""
+        if self._closed or self.queue is None:
+            raise ProviderCapacityError("Unavailable MLX queue.")
         budgets = self.queue.c.stats_probe_budgets
 
         async def probe() -> ServerSnapshot:
@@ -152,12 +164,11 @@ class MLXClient:
 
         task = asyncio.create_task(
             self.queue.run(
-                str(payload.get("model", "")),
+                model,
                 send,
                 before_attempt=self._before_attempt,
                 probe=probe if budgets or self.queue.c.activity_policy != "off" else None,
-                retry=payload.get("stream", False) is False
-                and not any(k in payload for k in ("tools", "functions")),
+                retry=retry,
             )
         )
         self._pending.add(task)

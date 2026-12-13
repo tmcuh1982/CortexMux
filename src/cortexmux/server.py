@@ -34,6 +34,7 @@ from cortexmux.core.exceptions import (
 from cortexmux.core.json_schema import validate_json_schema_definition
 from cortexmux.core.types import MessageRole
 from cortexmux.facade import CortexMux
+from cortexmux.providers import mflux
 from cortexmux.providers.mlx.provider import MLXProvider
 from cortexmux.providers.mlx.receipt import Receipt, current_receipt, record_attempt
 from cortexmux.providers.typesafe.provider import TypeSafeProvider
@@ -85,6 +86,14 @@ class _Input(BaseModel):
     model: str = Field(min_length=1, max_length=128)
     binding_id: str | None = Field(default=None, max_length=64)
     correlation_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{8,64}$")
+
+
+class _Image(_Input, mflux.ImageOptions):
+    pass
+
+
+class _Edit(_Image):
+    image_base64: str = Field(min_length=1, max_length=8388608)
 
 
 class _Text(_Input):
@@ -174,6 +183,17 @@ def _expanded_schema(schema: dict[str, Any]) -> dict[str, Any]:
 
 async def _infer(mux: CortexMux, data: _Input) -> dict[str, Any]:
     config = mux.config.server
+    if isinstance(data, _Image):
+        root = config.mflux_root
+        assert root is not None
+        transport = mux.registry.get("mlx_vlm")
+        assert isinstance(transport, MLXProvider)
+        reference = (
+            base64.b64decode(data.image_base64, validate=True) if isinstance(data, _Edit) else None
+        )
+        return await mflux.generate_image(
+            transport.client, root.expanduser().absolute(), data, reference
+        )
     target = config.models[data.model]
     provider = mux.registry.get(target.provider)
     assert isinstance(provider, MLXProvider)
@@ -300,6 +320,19 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
         if not settings.enabled or settings.coordinator is None:
             raise ConfigurationError("Each served provider needs an enabled SQLite coordinator.")
     catalog = {alias: describe(config, alias) for alias in aliases}
+    if config.server.mflux_root is not None:
+        settings = config.providers.mlx_vlm
+        if (
+            not settings.enabled
+            or settings.coordinator is None
+            or mflux.MODEL in catalog
+            or not any(t.provider == "mlx_vlm" for t in aliases.values())
+        ):
+            raise ConfigurationError(
+                "MFLUX requires a shared mlx_vlm queue and a free image alias."
+            )
+        mflux.validate_runtime(config.server.mflux_root.expanduser().absolute())
+        catalog[mflux.MODEL] = mflux.describe_image()
     history: OrderedDict[str, dict[str, Any]] = OrderedDict()
     mux = CortexMux(config, before_inference_attempt=record_attempt)
     pending = 0
@@ -346,10 +379,11 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             return error("server_busy", 429)
         pending += 1
         try:
+            limit = 9 * _LIMIT if request.url.path == "/v1/images/edits" else _LIMIT
             body = bytearray()
             async with asyncio.timeout(15):
                 async for part in request.stream():
-                    if len(body) + len(part) > _LIMIT:
+                    if len(body) + len(part) > limit:
                         return error("body_too_large", 413)
                     body.extend(part)
             kinds: dict[str, type[_Input]] = {
@@ -357,16 +391,20 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
                 "/v1/completions": _Generate,
                 "/v1/structured": _Structured,
                 "/v1/vision": _Vision,
+                "/v1/images/generations": _Image,
+                "/v1/images/edits": _Edit,
                 "/v1/embeddings": _Embedding,
                 "/v1/systemone": _SystemOne,
             }
             data = kinds[request.url.path].model_validate_json(body)
-            if data.model not in aliases:
+            if data.model not in catalog:
                 return error("unknown_model", 404)
             item = catalog[data.model]
             if data.binding_id is not None and data.binding_id != item["binding_id"]:
                 return error("binding_mismatch", 409)
             operation = request.url.path.split("/")[2]
+            if operation == "images":
+                operation = request.url.path.removeprefix("/v1/")
             if operation not in item["operations"]:
                 return error("unsupported_operation", 400)
             if isinstance(data, _Structured):
@@ -494,6 +532,8 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             "/v1/chat/completions",
             "/v1/completions",
             "/v1/structured",
+            "/v1/images/generations",
+            "/v1/images/edits",
             "/v1/vision",
             "/v1/embeddings",
             "/v1/systemone",

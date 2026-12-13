@@ -1,5 +1,7 @@
 # Installed on the inference host. SSH clients only need the gateway token.
 [server]
+# Optional offline image worker, see docs/mflux.md before enabling.
+# mflux_root = "~/Library/Application Support/QwenImage"
 port = 18787
 max_requests = 64
 max_tokens = 4096

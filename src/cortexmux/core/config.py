@@ -420,6 +420,7 @@ class ServerConfig(BaseModel):
     """Loopback-only HTTP service settings. Starting the service is explicit."""
 
     model_config = ConfigDict(extra="forbid")
+    mflux_root: Path | None = None
     models: dict[str, ServerModel] = Field(default_factory=dict, max_length=128)
     port: int = Field(18787, ge=1024, le=65535)
     max_tokens: int = Field(4096, ge=1, le=65536)

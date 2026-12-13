@@ -8,9 +8,8 @@
 
 CortexMux is a modular, local-first Python library for routing AI tasks across
 language models, vision models, ComfyUI image workflows, and deterministic
-data-analysis engines. Version 1.3.0 introduces a central inference server with
-API contract v2 and a [shared SQLite queue](docs/inference-queue.md).
-See the [release notes](docs/release-1.3.0.md).
+data-analysis engines. Version 1.4.0 adds offline [Qwen Image 2.1 generation and editing](docs/mflux.md)
+to the central server, using the [shared SQLite queue](docs/inference-queue.md).
 
 ## Central server (API contract v2)
 
