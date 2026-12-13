@@ -16,6 +16,12 @@ to the central server, using the [shared SQLite queue](docs/inference-queue.md).
 Use [CortexMux Server](docs/server.md) to share an MLX inference queue
 between HTTP applications and `cortexmux remote` clients over an SSH tunnel.
 
+## Optional desktop tool
+
+[CortexMux Images](tools/cortexmux-images/README.md) is a separately built
+macOS client for prompt suggestions, generation and image editing. It uses
+the central server and has its own app version and build instructions.
+
 ## Features
 
 - Validate engine outputs with the [generic harness](docs/harness.md) and its

@@ -4,6 +4,12 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+### Added
+
+- Include [CortexMux Images 1.2](tools/cortexmux-images/README.md) as a
+  separate macOS tool in the repository with its own local build script.
+  Both Python distributions exclude the desktop tool.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added

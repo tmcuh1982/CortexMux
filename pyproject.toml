@@ -61,7 +61,7 @@ dev = [
 cortexmux = "cortexmux.cli.main:app"
 
 [tool.hatch.build]
-exclude = ["**/*.codex-case.json", "**/*.codex-validation.json", ".cortexmux-private/**"]
+exclude = ["**/*.codex-case.json", "**/*.codex-validation.json", ".cortexmux-private/**", "/tools/cortexmux-images/**"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cortexmux"]
