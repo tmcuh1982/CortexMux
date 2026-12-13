@@ -28,7 +28,7 @@ class CortexResponse(BaseModel):
 
     @property
     def private_audit(self) -> dict[str, Any] | None:
-        """Return bounded sensitive diagnostics only for explicit application use."""
+        """Return sensitive provider diagnostics for explicit application use."""
         return self._private_audit
 
     def to_yaml(self) -> str:
@@ -91,6 +91,12 @@ class VisionResponse(CortexResponse):
     def to_markdown(self) -> str:
         """Return the vision analysis as Markdown without rewriting it."""
         return self.content
+
+
+class StructuredVisionResponse(VisionResponse):
+    """Image analysis with locally validated structured output."""
+
+    parsed: Any
 
 
 class EmbeddingResponse(CortexResponse):

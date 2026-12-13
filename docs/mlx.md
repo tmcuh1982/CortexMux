@@ -1,5 +1,31 @@
 # MLX server provider
 
+## CortexMux 1.2.0
+
+MLX supports non-streaming generation, chat and locally validated structured
+output. MLX-VLM supports vision for the model explicitly set in `providers.mlx_vlm.defaults.vision`. For multiple processes, see the
+[shared queue](inference-queue.md).
+
+When a server returns JSON inside a Markdown code block, add the following
+line under the relevant provider table, for example `[providers.mlx_vlm]`.
+
+```toml
+json_fence_models = ["gemma-4-31b-it-4bit"]
+```
+
+This opt-in syntax rule applies only to structured output with matching
+requested and reported model IDs. It removes one complete json-labelled
+fence surrounding one object. Extra prose, duplicate keys and schema
+violations fail. The response records `json_fence` in
+`raw_metadata["transformations"]`. For models with an existing behavior or
+compatibility profile, use its own rules instead. No server-side strict
+decoding is implied.
+
+See [compatibility requalification](compatibility-requalification.md) for the
+combination identity, immutable rule revisions, evidence and promotion process.
+The existing Magistral campaign below is the initial example; no additional
+combination is declared qualified here.
+
 The opt-in `mlx` provider connects directly to an MLX server on a Mac Studio
 using non-streaming `/v1/chat/completions`. No Ollama process, MLX installation
 on the client machine, or additional Python extra is required.
@@ -35,7 +61,8 @@ and its port must be reachable from the client. HTTP is supported for an
 explicitly approved LAN host; use HTTPS when the deployment provides it.
 Approving the exact host avoids enabling remote access for all providers.
 Redirects are never followed. URLs containing credentials, query strings,
-fragments, invalid ports, or paths other than `/v1` are rejected.
+fragments, invalid ports, and paths other than the origin or `/v1` are rejected.
+Both URL forms target the same `/v1/chat/completions` endpoint.
 
 ## Tailscale DNS and HTTPS
 
@@ -68,13 +95,11 @@ curl -sS --max-time 15 https://mac-studio.example-tailnet.ts.net/v1/models
 Declare `think` and `strict_json_schema` on a `structured_output` route.
 The adapter requires an explicit oMLX behavior binding for the exact model and
 server version before requesting strict decoding. To set Think, the binding
-must enable the reasoning control with a configurable oMLX behavior rule.
+must enable the reasoning control with `BehaviorRules(reasoning="mlx")`.
 Set `max_tokens` on the route or call as required by the behavior profile.
 
 The three routes below are application settings. Set `OMLX_VERSION` to your
 deployment's version and adjust the loopback port and token limits as needed.
-The example uses the explicit offline syntax policy. Supply a suitable live
-attestation when your deployment requires live qualification.
 
 ```python
 import os
@@ -82,13 +107,7 @@ import os
 from pydantic import BaseModel
 
 from cortexmux import CortexMux
-from cortexmux.behavior import (
-    BehaviorBinding,
-    BehaviorProfile,
-    BehaviorRules,
-    ModelIdentity,
-    SyntaxFixture,
-)
+from cortexmux.behavior import BehaviorBinding, BehaviorProfile, BehaviorRules, ModelIdentity
 from cortexmux.core.config import CortexMuxConfig, ModelProfile, RoutingConfig, TaskModelRoute
 
 
@@ -109,17 +128,14 @@ for profile_name, (model, think) in deployments.items():
     behavior = BehaviorProfile(
         profile_id=profile_name,
         revision=1,
-        provider="omlx",
+        provider="mlx",
         identity=identity,
-        rules=BehaviorRules(reasoning="omlx", omlx_configurable_think=True),
-        fixtures=(SyntaxFixture(raw='{"summary":"Synthetic fixture"}', accepted=True),),
+        rules=BehaviorRules(reasoning="mlx"),
     )
-    bindings[model] = BehaviorBinding(
-        profile=behavior, identity=identity, qualification_policy="offline"
-    )
+    bindings[model] = BehaviorBinding(profile=behavior, identity=identity)
     profiles[profile_name] = ModelProfile(
         structured_output=TaskModelRoute(
-            provider="omlx",
+            provider="mlx",
             model=model,
             think=think,
             strict_json_schema=True,
@@ -130,7 +146,7 @@ for profile_name, (model, think) in deployments.items():
 config = CortexMuxConfig.model_validate(
     {
         "providers": {
-            "omlx": {
+            "mlx": {
                 "enabled": True,
                 "base_url": "http://127.0.0.1:8000/v1",
                 "server_version": server_version,
@@ -197,12 +213,13 @@ Authentication is optional. If the deployment requires a bearer token, set
 The `api_key_env` setting can select another environment variable.
 
 Supported tasks are text generation, text-only chat, and locally validated JSON
-output. Allowed options are `max_tokens`, `temperature`, and `top_p`.
-JSON output is prompted with the supplied schema and validated locally.
-Compatible oMLX bindings support Think and strict routes request server-side
-constrained decoding. Invalid JSON, schema violations, truncated completions,
-and unexpected tool calls raise typed errors. The transport handles
-non-streaming, text-only requests.
+output. Basic sampling options are `max_tokens`, `temperature`, and `top_p`.
+JSON output is prompted with the supplied schema and validated locally. A
+compatible behavior binding enables Think controls. Strict oMLX routes also
+request server-side constrained decoding. Invalid JSON, schema violations,
+truncated completions, and unexpected tool calls raise typed errors. This
+adapter handles non-streaming requests. The separate `mlx_vlm` provider
+handles image inputs as described in the delivery status above.
 
 Model listing returns configured task defaults only. Explicit model identifiers
 are accepted and checked by the server when a request is sent. Health status
@@ -217,10 +234,11 @@ Unit tests use mocked HTTP responses; they do not require a running Mac Studio.
 ## Separate MLX-LM and MLX-VLM servers
 
 Enable `mlx_lm` and `mlx_vlm` independently to use different ports on the same
-host. Both use the text Chat Completions adapter; the `mlx_vlm` name does not
-currently enable image inputs or the vision task. Its server must expose the
-same text request/response format. The generic `mlx` configuration remains
-supported independently.
+host. Both use Chat Completions. The `mlx_vlm` integration implements
+`vision()` and `avision()`, sending the prompt and the original image bytes
+as text and data URL parts in the user message. PNG, JPEG, GIF, and WebP
+are recognized from their byte signatures. The generic `mlx` configuration
+remains supported independently.
 
 The ports below are examples; use the ports actually exposed by your deployment.
 
@@ -255,13 +273,99 @@ Each named provider has its own timeout, defaults, and optional `api_key` or
 `CORTEXMUX_MLX_LM_BASE_URL`, `CORTEXMUX_MLX_VLM_ENABLED`, and
 `CORTEXMUX_MLX_VLM_BASE_URL`.
 
+
+## Prepared Magistral compatibility profile (not released)
+
+The prepared rules revision `magistral-small-2509-mlx-8bit-r1` is scoped to provider `mlx_vlm`,
+protocol `openai-chat-completions`, server family `mlx-vlm`, server version
+`0.7.11`, and canonical model
+[`lmstudio-community/Magistral-Small-2509-MLX-8bit`](https://huggingface.co/lmstudio-community/Magistral-Small-2509-MLX-8bit).
+Bind that model to the exact deployment selector in your local TOML. Use the
+canonical name for task defaults and calls.
+
+```toml
+[providers.mlx_vlm]
+enabled = true
+base_url = "http://127.0.0.1:8081"
+server_version = "0.7.11"
+check_openapi_version = true
+
+[providers.mlx_vlm.defaults]
+structured_output = "lmstudio-community/Magistral-Small-2509-MLX-8bit"
+vision = "lmstudio-community/Magistral-Small-2509-MLX-8bit"
+
+[providers.mlx_vlm.compatibility_profiles."lmstudio-community/Magistral-Small-2509-MLX-8bit"]
+profile = "magistral-small-2509-mlx-8bit-r1"
+selector = "lmstudio-community/Magistral-Small-2509-MLX-8bit"
+```
+
+The selector can be a Hugging Face ID or a snapshot path on the server. Keep
+private paths in the binding, outside model defaults and request model names.
+The server must report the canonical name, the deployment selector, or an exact
+alias listed in the binding's optional `reported_selectors`. Model discovery
+does not gate submission, so the server can load the requested model on demand.
+
+The prepared adapter selects the profile by exact match on the configured
+binding and server version. This runtime check does not attest the server
+build, model revision, tokenizer or template; the qualification record must
+pin those separately. Unknown combinations use the standard JSON parser. Pass
+`compatibility_profile="magistral-small-2509-mlx-8bit-r1"` to require the
+revision and get a typed error if it cannot be selected. The optional
+`check_openapi_version` compares the version from same-origin `/openapi.json`
+before POST. If that metadata endpoint is absent or inaccessible, the
+configured version remains authoritative. Any version reported in the
+completion body as `server_version` or by a proxy as `X-MLX-VLM-Version`
+must also match.
+
+Qualified requests require an explicit `max_tokens` and omit
+`response_format`. A qualified structured response can contain a single
+leading `[THINK]…[/THINK]` block and a single Markdown JSON fence. CortexMux
+validates the resulting object against the caller's schema. It rejects
+truncation, reported output usage above the budget, duplicate keys and
+non-finite numbers. Missing output usage remains unknown.
+
+```python
+from pathlib import Path
+
+from cortexmux import CortexMux
+from cortexmux.schemas import StructuredVisionResponse
+
+with CortexMux.from_env() as mux:
+    result = mux.vision(
+        Path("gallery.png"),
+        prompt="Describe whether the image shows a robot.",
+        provider="mlx_vlm",
+        json_schema={
+            "type": "object",
+            "required": ["contains_robot"],
+            "properties": {"contains_robot": {"type": "boolean"}},
+        },
+        max_tokens=512,
+    )
+    assert isinstance(result, StructuredVisionResponse)
+    print(result.parsed)
+```
+
+For a qualified HTTP call, `response.private_audit` or
+`exception.private_audit` contains the raw response body as bytes when
+available, the requested model, deployment selector, reported model, profile
+revision, usage, finish reason, elapsed time, and any typed error. This
+in-memory record is excluded from public serialization and representations.
+Applications must explicitly read it to retain it in a private store.
+
+Prepared offline qualification fixtures replay the supplied Magistral text and
+gallery cases and the one-token truncation probe. The Qwen3.8-27B 8-bit text
+control uses the standard parser. These fixtures test the transport contract
+without asserting latency or contacting a live model.
+
 ## Compatibility record: Magistral-Small-2509 MLX 8-bit
 
 On 2026-11-13, the server's OpenAPI metadata reported **MLX-VLM 0.7.11**.
 The campaign used non-streaming `POST /v1/chat/completions` and the CortexMux
 evaluation profile `magistral-small-2509-mlx-8bit-r1`. This record describes
-observed behavior with the evaluation adapter. The published adapter capabilities
-are described above.
+observed behavior with the evaluation adapter. The released package and prepared integration are distinguished in the
+delivery status above. The evidence scope and missing public identity fields
+are recorded in the [requalification guide](compatibility-requalification.md#initial-example-and-evidence).
 
 The canonical checkpoint was
 [`lmstudio-community/Magistral-Small-2509-MLX-8bit`](https://huggingface.co/lmstudio-community/Magistral-Small-2509-MLX-8bit).
@@ -292,3 +396,5 @@ The text and image probes sent an explicit `max_tokens` and omitted
 observations, including the elapsed times. The format example reproduced the
 envelope on the real server. The ordinary mass and gallery probes returned
 direct JSON, so callers should expect either form with this combination.
+
+See the [shared SQLite queue](inference-queue.md) for optional local coordination.

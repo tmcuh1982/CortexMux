@@ -19,6 +19,7 @@ from cortexmux.providers.mlx.client import MLXClient
 from cortexmux.providers.mlx.provider import MLXProvider
 from cortexmux.providers.ollama.client import OllamaClient
 from cortexmux.providers.ollama.provider import OllamaProvider
+from cortexmux.queue import QueueConfig
 from cortexmux.schemas.requests import StructuredOutputRequest
 
 MODEL = "gemma-4-31b-it-4bit"
@@ -34,7 +35,7 @@ FORMAT = {
 }
 
 
-def configured_mux(*, strict_instance=False, handler):
+def configured_mux(*, strict_instance=False, handler, coordinator=None):
     identity = {"server": "omlx", "server_version": "test-version", "model": MODEL}
     mlx_route = {"provider": "omlx", "model": MODEL, "options": {"max_tokens": 512}}
     ollama_route = {"provider": "ollama", "model": "ollama-model"}
@@ -62,7 +63,7 @@ def configured_mux(*, strict_instance=False, handler):
     )
     mux.register_provider(
         MLXProvider(
-            MLXClient("http://127.0.0.1:8000", client=client),
+            MLXClient("http://127.0.0.1:8000", client=client, coordinator=coordinator),
             name="omlx",
             server_version=identity["server_version"],
             strict_json_schema=strict_instance,
@@ -295,3 +296,77 @@ def test_route_settings_are_booleans(setting):
         ModelProfile.model_validate(
             {"structured_output": {"provider": "omlx", "model": MODEL, **setting}}
         )
+
+
+@pytest.mark.parametrize(
+    "status,body",
+    [
+        (507, {"detail": "Cannot load I: projected memory would exceed dynamic memory ceiling"}),
+        (400, {"error": {"code": "prefill_memory_exceeded", "type": "invalid_request_error"}}),
+        (200, {"error": {"omlx_code": "prefill_memory_exceeded"}}),
+    ],
+)
+async def test_coordinated_profile_replays_exact_request(tmp_path, status, body):
+    payloads = []
+
+    def handler(request):
+        payloads.append(request.content)
+        if len(payloads) == 1:
+            return httpx.Response(status, json=body)
+        return reply(reasoning="synthetic reasoning")
+
+    config = QueueConfig(path=tmp_path / "q", delays=(0.01,), jitter=0)
+    mux, client = configured_mux(handler=handler, coordinator=config)
+    async with client, mux:
+        response = await mux.astructured("task", model_profile="think-on", json_schema=SCHEMA)
+    assert response.parsed == {"answer": "ok"}
+    assert len(payloads) == 2 and payloads[0] == payloads[1]
+    payload = json.loads(payloads[0])
+    assert payload["stream"] is False
+    assert payload["chat_template_kwargs"] == {"enable_thinking": True}
+    assert payload["response_format"] == FORMAT
+
+
+@pytest.mark.parametrize("code", ["code", "omlx_code"])
+async def test_aborted_prefill_is_not_replayed(tmp_path, code):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, json={"error": {code: "prefill_memory_aborted"}})
+
+    mux, client = configured_mux(
+        handler=handler, coordinator=QueueConfig(path=tmp_path / "q", delays=(0.01,))
+    )
+    async with client, mux:
+        with pytest.raises(ProviderResponseError, match="interruption"):
+            await mux.astructured("task", model_profile="think-on", json_schema=SCHEMA)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "enabled,content,accepted",
+    [
+        (True, '```json\n{"answer":"ok"}\n```', True),
+        (False, '```json\n{"answer":"ok"}\n```', False),
+        (True, '```json\n{"answer":"wrong"}\n```', False),
+        (True, '```json\n{"answer":"ok","answer":"ok"}\n```', False),
+        (True, '```json\n{"answer":"ok"}\n``` trailing', False),
+    ],
+)
+async def test_explicit_json_fence(enabled, content, accepted):
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda r: reply(content=content))
+    ) as client:
+        provider = MLXProvider(
+            MLXClient("http://localhost", client=client),
+            json_fence_models=(MODEL,) if enabled else (),
+        )
+        request = StructuredOutputRequest(model=MODEL, prompt="synthetic", json_schema=SCHEMA)
+        if accepted:
+            response = await provider.execute(request)
+            assert response.parsed == {"answer": "ok"}
+            assert response.raw_metadata["transformations"] == ["json_fence"]
+        else:
+            with pytest.raises(StructuredOutputValidationError):
+                await provider.execute(request)

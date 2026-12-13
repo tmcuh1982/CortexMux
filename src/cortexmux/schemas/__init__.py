@@ -51,6 +51,7 @@ from cortexmux.schemas.responses import (
     StructuredStreamChunk,
     StructuredStreamCompleted,
     StructuredStreamEvent,
+    StructuredVisionResponse,
     TextResponse,
     VisionResponse,
 )
@@ -95,6 +96,7 @@ __all__ = [
     "StructuredStreamChunk",
     "StructuredStreamCompleted",
     "StructuredStreamEvent",
+    "StructuredVisionResponse",
     "TextGenerationRequest",
     "TextResponse",
     "UsageMetadata",

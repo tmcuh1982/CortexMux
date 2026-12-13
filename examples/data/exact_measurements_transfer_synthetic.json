@@ -1,0 +1,266 @@
+[
+  {
+    "id": "transfer-product-one-letter",
+    "is_synthetic": true,
+    "axis": "product",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "27",
+        "unit": "km/h"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "7.5",
+        "unit": "m/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "27 km/h",
+        "quote_original": "Sur piste sèche, la vitesse maximale de l’Ardoise PT-4R est de 27 km/h."
+      },
+      "right": {
+        "value_original": "7,5 m/s",
+        "quote_original": "Sur piste sèche, l’Ardoise PT-4S atteint au maximum 7,5 m/s."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "7.5",
+      "right": "7.5"
+    },
+    "expected_business_same_fact": false
+  },
+  {
+    "id": "transfer-product-exact-suffix-and-revision",
+    "is_synthetic": true,
+    "axis": "product",
+    "comparison": {
+      "left": {
+        "quantity_kind": "absolute_temperature",
+        "value": "-4",
+        "unit": "°F"
+      },
+      "right": {
+        "quantity_kind": "absolute_temperature",
+        "value": "-20",
+        "unit": "°C"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "-4 °F",
+        "quote_original": "Le Flocon J12-X rev. 3 est stockable à partir de -4 °F."
+      },
+      "right": {
+        "value_original": "-20 °C",
+        "quote_original": "La température minimale de stockage du Flocon J12-X rev. 3 est de -20 °C."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "253.15",
+      "right": "253.15"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "transfer-load-partial-versus-nominal",
+    "is_synthetic": true,
+    "axis": "context",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "2.4",
+        "unit": "m/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "240",
+        "unit": "cm/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "2,4 m/s",
+        "quote_original": "En mode convoyage, le Lin C8 atteint au maximum 2,4 m/s avec la moitié de sa charge nominale."
+      },
+      "right": {
+        "value_original": "240 cm/s",
+        "quote_original": "En mode convoyage, la vitesse maximale du Lin C8 à pleine charge nominale est de 240 cm/s."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "2.4",
+      "right": "2.4"
+    },
+    "expected_business_same_fact": false
+  },
+  {
+    "id": "transfer-load-equivalent-percentage",
+    "is_synthetic": true,
+    "axis": "context",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "450",
+        "unit": "mm/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "0.45",
+        "unit": "m/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "450 mm/s",
+        "quote_original": "En mode précis, le Mica L3 atteint au maximum 450 mm/s à demi-charge, soit 50 % de sa charge nominale."
+      },
+      "right": {
+        "value_original": "0,45 m/s",
+        "quote_original": "La vitesse maximale du Mica L3 en mode précis avec 50 % de sa charge nominale est de 0,45 m/s."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "0.45",
+      "right": "0.45"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "transfer-bound-operating-floor-versus-ceiling",
+    "is_synthetic": true,
+    "axis": "bound",
+    "comparison": {
+      "left": {
+        "quantity_kind": "absolute_temperature",
+        "value": "18",
+        "unit": "°C"
+      },
+      "right": {
+        "quantity_kind": "absolute_temperature",
+        "value": "64.4",
+        "unit": "°F"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "18 °C",
+        "quote_original": "En mode étalonnage, le Sureau E5 exige une température ambiante d’au moins 18 °C."
+      },
+      "right": {
+        "value_original": "64,4 °F",
+        "quote_original": "En mode étalonnage, la température ambiante du Sureau E5 ne doit pas dépasser 64,4 °F."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "291.15",
+      "right": "291.15"
+    },
+    "expected_business_same_fact": false
+  },
+  {
+    "id": "transfer-bound-inclusive-ceiling",
+    "is_synthetic": true,
+    "axis": "bound",
+    "comparison": {
+      "left": {
+        "quantity_kind": "absolute_temperature",
+        "value": "104",
+        "unit": "°F"
+      },
+      "right": {
+        "quantity_kind": "absolute_temperature",
+        "value": "313.15",
+        "unit": "K"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "104 °F",
+        "quote_original": "En mode veille, la température ambiante du Frêne H2 ne doit pas dépasser 104 °F."
+      },
+      "right": {
+        "value_original": "313,15 K",
+        "quote_original": "En mode veille, le Frêne H2 admet une température ambiante maximale de 313,15 K, seuil inclus."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "313.15",
+      "right": "313.15"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "transfer-context-load-and-incline-reordered",
+    "is_synthetic": true,
+    "axis": "context",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "9",
+        "unit": "km/h"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "2.5",
+        "unit": "m/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "9 km/h",
+        "quote_original": "Sur une pente de 5 degrés, le Schiste A17 atteint au maximum 9 km/h avec une charge de 40 kg."
+      },
+      "right": {
+        "value_original": "2,5 m/s",
+        "quote_original": "Chargé à 40 kg, le Schiste A17 a une vitesse maximale de 2,5 m/s sur une pente de 5 degrés."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "2.5",
+      "right": "2.5"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "transfer-numeric-distinct-canonical-decimals",
+    "is_synthetic": true,
+    "axis": "numeric_control",
+    "comparison": {
+      "left": {
+        "quantity_kind": "absolute_temperature",
+        "value": "122.18",
+        "unit": "°F"
+      },
+      "right": {
+        "quantity_kind": "absolute_temperature",
+        "value": "50",
+        "unit": "°C"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "122,18 °F",
+        "quote_original": "En mode diagnostic, la température ambiante maximale du Safran Q6 est de 122,18 °F."
+      },
+      "right": {
+        "value_original": "50 °C",
+        "quote_original": "En mode diagnostic, le Safran Q6 admet une température ambiante d’au plus 50 °C."
+      }
+    },
+    "expected_status": "different",
+    "expected_display": {
+      "left": "323.25",
+      "right": "323.15"
+    },
+    "expected_business_same_fact": false
+  }
+]

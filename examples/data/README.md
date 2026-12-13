@@ -39,3 +39,17 @@ used for financial decisions. Dates include weekdays only. `sma_50` and
 `−25 °C = −13 °F` at `248.15 K`, and `7.3 km/h` at `73/36 m/s`. Three
 cases pin exact equality alongside distinct business facts. Use
 `examples/exact_measurements.py` to verify both numerical presentations offline.
+
+`exact_measurements_holdout_synthetic.json` contains eight separate cases for
+evaluating a fixed instruction. Four pairs describe the same fact, three have
+equal values but differ by product reference, bound, or operating context, and
+one pairs `1.25 m/s` with `4.51 km/h` (`451/360 m/s`) in the same context. The
+`axis` and `expected_*` fields are evaluation annotations. The probe uses the
+quoted facts and the numerical comparison as model input.
+
+`exact_measurements_transfer_synthetic.json` contains eight new cases for
+evaluating a general rule about full product references and load conditions.
+It includes a one-letter reference change, partial versus nominal load,
+equivalent load descriptions, bounds in different units, and a comparison
+of `323.25 K` with `323.15 K` in the same context. Four pairs describe the
+same fact.

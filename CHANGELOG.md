@@ -4,6 +4,24 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- Coordinate MLX, oMLX and native TypeSafe decisions through an optional
+  [shared SQLite inference queue](docs/inference-queue.md). Group requests
+  by model, defer memory refusals, guard each attempt and inspect queue
+  state, history and timing from the CLI.
+- Run automatic daily cleanup and conditional compaction on idle databases.
+  Keep uncertain inference attempts quarantined for reconciliation.
+- Support explicit MLX-VLM vision models, model-specific JSON fences,
+  legacy Magistral compatibility and Studio decision transports.
+
+### Fixed
+
+- Preserve numeric Retry-After seconds on HTTP 429 and distinguish oMLX
+  prefill rejections from interrupted attempts.
+
 ## [1.2.0rc5] - 2026-12-05
 
 ### Added

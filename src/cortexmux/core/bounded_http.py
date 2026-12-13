@@ -1,5 +1,6 @@
 """Bounded reads shared by existing HTTP clients, without transport ownership."""
 
+from collections.abc import Mapping
 from typing import Any
 
 import httpx
@@ -10,7 +11,7 @@ from cortexmux.core.exceptions import ProviderResponseError
 async def read_bounded(
     response: httpx.Response,
     *,
-    context: dict[str, str],
+    context: Mapping[str, object],
     audit: dict[str, Any] | None = None,
     limit: int = 2_000_000,
 ) -> bytes:

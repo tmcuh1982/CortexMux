@@ -1,0 +1,67 @@
+# Dedicated configuration for examples/exact_measurements.py.
+# Confirm base_url against the actual deployment before running the probe.
+
+[core]
+allow_remote_hosts = false
+# For an approved non-loopback endpoint, list its exact hostname or IP here.
+approved_hosts = ["mac-studio.example-tailnet.ts.net"]
+
+[providers.ollama]
+enabled = false
+
+[providers.comfyui]
+enabled = false
+
+[providers.mlx_vlm]
+enabled = true
+base_url = "https://mac-studio.example-tailnet.ts.net:8081/v1"
+server_version = "0.7.11"
+timeout_seconds = 120
+api_key_env = "CORTEXMUX_MAGISTRAL_AB_API_KEY"
+check_openapi_version = true
+
+[providers.mlx_vlm.behavior_profiles."lmstudio-community/Magistral-Small-2509-MLX-8bit"]
+identity_source = "declared"
+qualification_policy = "offline"
+identity = { server = "mlx-vlm", server_version = "0.7.11", model = "lmstudio-community/Magistral-Small-2509-MLX-8bit", quantization = "8bit" }
+# Set selector only if the server requires a different model ID in requests.
+# selector = "local-model-alias"
+# Set reported_selectors to any additional model IDs confirmed in responses.
+# reported_selectors = ["local-model-alias"]
+
+# Exact copy of the bundled Magistral profile and its offline syntax attestation.
+[providers.mlx_vlm.behavior_profiles."lmstudio-community/Magistral-Small-2509-MLX-8bit".profile]
+format_version = 1
+profile_id = "mlx-vlm-0.7.11-magistral-8bit"
+revision = 2
+provider = "mlx_vlm"
+identity = { server = "mlx-vlm", server_version = "0.7.11", model = "lmstudio-community/Magistral-Small-2509-MLX-8bit", quantization = "8bit" }
+fixtures = [
+  { is_synthetic = true, raw = "{\"answer\":\"ok\"}", accepted = true, expected_json = "{\"answer\": \"ok\"}" },
+  { is_synthetic = true, raw = "[THINK]Analyse synth\u00e9tique.[/THINK]\n{\"answer\":\"ok\"}", accepted = true, expected_json = "{\"answer\": \"ok\"}" },
+  { is_synthetic = true, raw = "```json\n{\"answer\":\"ok\"}\n```", accepted = true, expected_json = "{\"answer\": \"ok\"}" },
+  { is_synthetic = true, raw = "[THINK]Analyse synth\u00e9tique.[/THINK]\n```json\n{\"answer\":\"ok\"}\n```", accepted = true, expected_json = "{\"answer\": \"ok\"}" },
+  { is_synthetic = true, raw = "{\"answer\":\"[THINK]texte litt\u00e9ral[/THINK]\"}", accepted = true, expected_json = "{\"answer\": \"[THINK]texte litt\u00e9ral[/THINK]\"}" },
+  { is_synthetic = true, raw = "[THINK]Analyse non termin\u00e9e\n{\"answer\":\"ok\"}", accepted = false },
+  { is_synthetic = true, raw = "[THINK]A[THINK]B[/THINK]\n{\"answer\":\"ok\"}", accepted = false },
+  { is_synthetic = true, raw = "Voici la r\u00e9ponse : {\"answer\":\"ok\"}", accepted = false },
+  { is_synthetic = true, raw = "{\"answer\":\"ok\"}\n{\"answer\":\"autre\"}", accepted = false },
+  { is_synthetic = true, raw = "{\"answer\":\"ok\",\"answer\":\"autre\"}", accepted = false },
+  { is_synthetic = true, raw = "{\"value\":NaN}", accepted = false },
+  { is_synthetic = true, raw = "{\"value\":1e999}", accepted = false },
+  { is_synthetic = true, raw = "[{\"answer\":\"ok\"}]", accepted = false },
+]
+qualifications = [
+  { identity = { server = "mlx-vlm", server_version = "0.7.11", model = "lmstudio-community/Magistral-Small-2509-MLX-8bit", quantization = "8bit" }, rules_fingerprint = "ca3957a9ad1a323e32ce54d4e9f4fb06923380fe2152a169b01b0560f5dc861d", kind = "offline", checks = ["syntax"], passed = true, evidence = "embedded-syntax-fixtures" },
+]
+
+[providers.mlx_vlm.behavior_profiles."lmstudio-community/Magistral-Small-2509-MLX-8bit".profile.rules]
+tasks = ["structured_output"]
+require_max_tokens = true
+finish_reason = "stop"
+json_root = "object"
+think_prefix = true
+json_fence = true
+reasoning = "mlx"
+reasoning_budget = true
+output_cap_scope = "unknown"

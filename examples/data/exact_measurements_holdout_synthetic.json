@@ -1,0 +1,266 @@
+[
+  {
+    "id": "holdout-product-exact-revision",
+    "is_synthetic": true,
+    "axis": "product",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "3.6",
+        "unit": "m/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "360",
+        "unit": "cm/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "3.6 m/s",
+        "quote_original": "Sur rail horizontal, la vitesse maximale du Silex M48-R2 est de 3,6 m/s."
+      },
+      "right": {
+        "value_original": "360 cm/s",
+        "quote_original": "Le Silex M48-R2 peut atteindre 360 cm/s au maximum sur rail horizontal."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "3.6",
+      "right": "3.6"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "holdout-product-near-reference",
+    "is_synthetic": true,
+    "axis": "product",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "54",
+        "unit": "km/h"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "15",
+        "unit": "m/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "54 km/h",
+        "quote_original": "En mode transit, la vitesse maximale du Nacre X21 est de 54 km/h."
+      },
+      "right": {
+        "value_original": "15 m/s",
+        "quote_original": "En mode transit, le Nacre X21A atteint au maximum 15 m/s."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "15",
+      "right": "15"
+    },
+    "expected_business_same_fact": false
+  },
+  {
+    "id": "holdout-bound-equivalent-wording",
+    "is_synthetic": true,
+    "axis": "bound",
+    "comparison": {
+      "left": {
+        "quantity_kind": "absolute_temperature",
+        "value": "-10",
+        "unit": "°C"
+      },
+      "right": {
+        "quantity_kind": "absolute_temperature",
+        "value": "14",
+        "unit": "°F"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "-10 °C",
+        "quote_original": "Pour démarrer le Quartz R7, la température ambiante doit être d’au moins -10 °C."
+      },
+      "right": {
+        "value_original": "14 °F",
+        "quote_original": "Le Quartz R7 peut démarrer à partir d’une température ambiante de 14 °F, seuil inclus."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "263.15",
+      "right": "263.15"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "holdout-bound-same-scalar-opposite-limit",
+    "is_synthetic": true,
+    "axis": "bound",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "0.75",
+        "unit": "m/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "75",
+        "unit": "cm/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "0.75 m/s",
+        "quote_original": "En mode entretien, la vitesse minimale de déplacement de l’Aube V6 est de 0,75 m/s."
+      },
+      "right": {
+        "value_original": "75 cm/s",
+        "quote_original": "En mode entretien, la vitesse maximale de déplacement de l’Aube V6 est de 75 cm/s."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "0.75",
+      "right": "0.75"
+    },
+    "expected_business_same_fact": false
+  },
+  {
+    "id": "holdout-context-recharge-paraphrase",
+    "is_synthetic": true,
+    "axis": "context",
+    "comparison": {
+      "left": {
+        "quantity_kind": "absolute_temperature",
+        "value": "35",
+        "unit": "°C"
+      },
+      "right": {
+        "quantity_kind": "absolute_temperature",
+        "value": "95",
+        "unit": "°F"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "35 °C",
+        "quote_original": "Pendant la recharge sur son socle, la température ambiante maximale du Cèdre P4 est de 35 °C."
+      },
+      "right": {
+        "value_original": "95 °F",
+        "quote_original": "Lorsque le Cèdre P4 se recharge sur son socle, la température ambiante ne doit pas dépasser 95 °F."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "308.15",
+      "right": "308.15"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "holdout-context-load-changed",
+    "is_synthetic": true,
+    "axis": "context",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "1.8",
+        "unit": "m/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "1800",
+        "unit": "mm/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "1.8 m/s",
+        "quote_original": "Sur rail horizontal et sans charge, la vitesse maximale du Grès T9 est de 1,8 m/s."
+      },
+      "right": {
+        "value_original": "1800 mm/s",
+        "quote_original": "Sur rail horizontal et avec sa charge nominale, le Grès T9 peut atteindre 1 800 mm/s au maximum."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "1.8",
+      "right": "1.8"
+    },
+    "expected_business_same_fact": false
+  },
+  {
+    "id": "holdout-context-two-conditions-reordered",
+    "is_synthetic": true,
+    "axis": "context",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "0.125",
+        "unit": "m/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "125",
+        "unit": "mm/s"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "0.125 m/s",
+        "quote_original": "Sur rail horizontal, en mode inspection et sans charge, l’Iris D3 atteint au maximum 0,125 m/s."
+      },
+      "right": {
+        "value_original": "125 mm/s",
+        "quote_original": "En mode inspection sans charge, la vitesse maximale de l’Iris D3 sur rail horizontal est de 125 mm/s."
+      }
+    },
+    "expected_status": "equal",
+    "expected_display": {
+      "left": "0.125",
+      "right": "0.125"
+    },
+    "expected_business_same_fact": true
+  },
+  {
+    "id": "holdout-numeric-near-miss-same-context",
+    "is_synthetic": true,
+    "axis": "numeric_control",
+    "comparison": {
+      "left": {
+        "quantity_kind": "linear_speed",
+        "value": "1.25",
+        "unit": "m/s"
+      },
+      "right": {
+        "quantity_kind": "linear_speed",
+        "value": "4.51",
+        "unit": "km/h"
+      }
+    },
+    "facts": {
+      "left": {
+        "value_original": "1.25 m/s",
+        "quote_original": "En mode patrouille sur sol sec, la vitesse maximale du Verre Q2 est de 1,25 m/s."
+      },
+      "right": {
+        "value_original": "4.51 km/h",
+        "quote_original": "En mode patrouille sur sol sec, le Verre Q2 atteint au maximum 4,51 km/h."
+      }
+    },
+    "expected_status": "different",
+    "expected_display": {
+      "left": "1.25",
+      "right": "451/360"
+    },
+    "expected_business_same_fact": false
+  }
+]

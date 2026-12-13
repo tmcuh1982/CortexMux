@@ -76,6 +76,7 @@ from cortexmux.providers.openai import (
 from cortexmux.providers.qwencloud import QwenCloudClient, QwenCloudProvider
 from cortexmux.providers.qwencloud.client import validate_qwencloud_base_url
 from cortexmux.providers.typesafe import TypeSafeClient, TypeSafeProvider
+from cortexmux.queue import AttemptGuard
 from cortexmux.schemas.calculations import CalculationClaim, CalculationVerification
 from cortexmux.schemas.common import ChatMessage, HealthStatus, ModelInfo
 from cortexmux.schemas.decisions import DecisionQuestion
@@ -124,9 +125,11 @@ class CortexMux:
         config: CortexMuxConfig | None = None,
         *,
         register_builtin_providers: bool = True,
+        before_inference_attempt: AttemptGuard | None = None,
         web_fetcher: WebPageFetcher | None = None,
     ) -> None:
         self.config = config or CortexMuxConfig()
+        self._attempt_guard = before_inference_attempt
         self.registry = ProviderRegistry()
         self.router = Router(self.registry, self.config)
         self._closed = False
@@ -392,6 +395,8 @@ class CortexMux:
                         ),
                         timeout=mlx_settings.timeout_seconds,
                         provider_name=mlx_name,
+                        coordinator=mlx_settings.coordinator,
+                        before_attempt=self._attempt_guard,
                     ),
                     models=[
                         model
@@ -399,39 +404,70 @@ class CortexMux:
                         if isinstance(model, str)
                     ],
                     name=mlx_name,
+                    vision_model=mlx_settings.defaults.vision,
                     server_version=mlx_settings.server_version,
                     check_openapi_version=mlx_settings.check_openapi_version,
+                    compatibility_profiles=mlx_settings.compatibility_profiles,
                     behavior_profiles=mlx_settings.behavior_profiles,
+                    json_fence_models=mlx_settings.json_fence_models,
                 )
             )
         if self.config.providers.typesafe.enabled:
             settings = self.config.providers.typesafe
-            from cortexmux.providers.typesafe.client import validate_typesafe_base_url
+            if settings.use_omlx:
+                from cortexmux.providers.typesafe.omlx import OmlxDecisionClient
 
-            url = validate_provider_url(
-                validate_typesafe_base_url(settings.base_url),
-                allow_remote_hosts=core.allow_remote_hosts,
-                approved_hosts=core.approved_hosts,
-            )
-            configured_key = (
-                settings.api_key.get_secret_value()
-                if settings.api_key is not None
-                else os.environ.get(settings.api_key_env)
-            )
-            if not configured_key or not configured_key.strip():
-                raise ConfigurationError(
-                    "TypeSafe is enabled but its API key is unavailable.",
-                    environment_variable=settings.api_key_env,
+                mlx = self.config.providers.mlx
+                url = validate_provider_url(
+                    validate_mlx_base_url(mlx.base_url),
+                    allow_remote_hosts=core.allow_remote_hosts,
+                    approved_hosts=core.approved_hosts,
                 )
-            self.registry.register(
-                TypeSafeProvider(
-                    TypeSafeClient(
-                        url,
-                        api_key=configured_key,
-                        timeout=settings.timeout_seconds,
+                self.registry.register(
+                    TypeSafeProvider(
+                        OmlxDecisionClient(
+                            url,
+                            coordinator=mlx.coordinator,
+                            before_attempt=self._attempt_guard,
+                            provider_name="typesafe",
+                            timeout=settings.timeout_seconds,
+                            api_key=mlx.api_key.get_secret_value()
+                            if mlx.api_key
+                            else os.environ.get(mlx.api_key_env),
+                        )
                     )
                 )
-            )
+            elif settings.ssh is not None:
+                from cortexmux.providers.typesafe.studio import StudioDecisionClient
+
+                self.registry.register(TypeSafeProvider(StudioDecisionClient(settings, core)))
+            else:
+                from cortexmux.providers.typesafe.client import validate_typesafe_base_url
+
+                url = validate_provider_url(
+                    validate_typesafe_base_url(settings.base_url),
+                    allow_remote_hosts=core.allow_remote_hosts,
+                    approved_hosts=core.approved_hosts,
+                )
+                configured_key = (
+                    settings.api_key.get_secret_value()
+                    if settings.api_key is not None
+                    else os.environ.get(settings.api_key_env)
+                )
+                if not configured_key or not configured_key.strip():
+                    raise ConfigurationError(
+                        "TypeSafe is enabled but its API key is unavailable.",
+                        environment_variable=settings.api_key_env,
+                    )
+                self.registry.register(
+                    TypeSafeProvider(
+                        TypeSafeClient(
+                            url,
+                            api_key=configured_key,
+                            timeout=settings.timeout_seconds,
+                        )
+                    )
+                )
         if self.config.providers.codex.enabled:
             self.registry.register(CodexProvider(CodexClient(self.config.providers.codex)))
         if self.config.providers.comfyui.enabled:
@@ -1051,6 +1087,8 @@ class CortexMux:
         provider: str | None = None,
         model: str | None = None,
         model_profile: str | None = None,
+        json_schema: dict[str, Any] | None = None,
+        **options: Any,
     ) -> VisionResponse:
         """Analyze one or more images asynchronously."""
         images = image if isinstance(image, list) else [image]
@@ -1060,6 +1098,8 @@ class CortexMux:
                 VisionRequest(
                     prompt=prompt,
                     images=images,
+                    json_schema=json_schema,
+                    options=options,
                     provider=provider,
                     model=model,
                     model_profile=model_profile,
@@ -1075,6 +1115,8 @@ class CortexMux:
         provider: str | None = None,
         model: str | None = None,
         model_profile: str | None = None,
+        json_schema: dict[str, Any] | None = None,
+        **options: Any,
     ) -> VisionResponse:
         """Analyze one or more images synchronously."""
         return self._sync(
@@ -1084,6 +1126,8 @@ class CortexMux:
                 provider=provider,
                 model=model,
                 model_profile=model_profile,
+                json_schema=json_schema,
+                **options,
             )
         )
 

@@ -17,6 +17,8 @@ from cortexmux.core.exceptions import (
 from cortexmux.core.types import TaskType
 from cortexmux.providers.base import BaseProvider
 from cortexmux.providers.typesafe.client import TypeSafeClient
+from cortexmux.providers.typesafe.omlx import OmlxDecisionClient
+from cortexmux.providers.typesafe.studio import StudioDecisionClient
 from cortexmux.schemas.common import HealthStatus, ModelInfo, UsageMetadata
 from cortexmux.schemas.decisions import (
     ChoiceAnswer,
@@ -38,7 +40,7 @@ class TypeSafeProvider(BaseProvider):
 
     name = "typesafe"
 
-    def __init__(self, client: TypeSafeClient) -> None:
+    def __init__(self, client: TypeSafeClient | StudioDecisionClient | OmlxDecisionClient) -> None:
         self.client = client
         self._models_cache: list[ModelInfo] | None = None
 
@@ -56,7 +58,7 @@ class TypeSafeProvider(BaseProvider):
 
     async def list_models(self) -> list[ModelInfo]:
         """List model names and aliases reported by the authenticated API."""
-        if self._models_cache is not None:
+        if self._models_cache is not None and isinstance(self.client, TypeSafeClient):
             return list(self._models_cache)
         data = await self.client.list_models()
         items = data.get("models")
@@ -77,7 +79,7 @@ class TypeSafeProvider(BaseProvider):
                 provider=self.name,
                 model=model,
                 task_types=frozenset({TaskType.DECISION}),
-                locally_hosted=False,
+                locally_hosted=not isinstance(self.client, TypeSafeClient),
                 batch=True,
             )
         ]
@@ -88,7 +90,10 @@ class TypeSafeProvider(BaseProvider):
 
     def accepts_unlisted_model(self, model: str) -> bool:
         """Let the API validate versioned Jev IDs omitted from model discovery."""
-        return re.fullmatch(r"jev-\d+\.\d+\.\d+", model) is not None
+        return (
+            isinstance(self.client, TypeSafeClient)
+            and re.fullmatch(r"jev-\d+\.\d+\.\d+", model) is not None
+        )
 
     async def execute(self, request: CortexRequest) -> CortexResponse:
         """Return every answer and probability after contract validation."""

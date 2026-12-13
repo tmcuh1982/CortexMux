@@ -105,6 +105,7 @@ class VisionRequest(CortexRequest):
     task: Literal[TaskType.VISION] = TaskType.VISION
     prompt: str = Field(min_length=1)
     images: list[Path | bytes | str] = Field(min_length=1, repr=False)
+    json_schema: dict[str, Any] | None = None
     max_image_size_mb: int = Field(default=20, gt=0)
 
 

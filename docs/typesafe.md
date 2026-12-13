@@ -124,3 +124,52 @@ for analysis of the returned probabilities.
 
 See the [TypeSafe API reference](https://docs.typesafe.ai/api) and
 [model limitations](https://docs.typesafe.ai/model-jaggedness/jev-1.13).
+
+## Mac Studio SSH transport
+
+Configure the existing provider to run the Studio's fixed JEV-9B-MLX-NVFP4
+launcher. Both facades keep accepting the same state and typed questions.
+
+```toml
+[core]
+approved_hosts = ["studio.example.test"]
+
+[providers.typesafe]
+enabled = true
+default_model = "JEV-9B-MLX-NVFP4"
+timeout_seconds = 120
+
+[providers.typesafe.ssh]
+host = "studio.example.test"
+user = "studio"
+identity_file = "~/.ssh/studio_key"
+launcher = "/absolute/path/to/predict.sh"
+# host_key_alias = "previously-verified-host"
+```
+
+SSH uses the configured identity and the user's known hosts with strict
+verification. The launcher reads one JSON object containing `state` and
+`questions` from stdin and writes the result from `mlx_vlm.predict()` to
+stdout. Discovery checks SSH connectivity and launcher permissions. A decision
+also exercises the Python runtime and model weights. The Studio backend
+supports six-level scores (0–5). For score rubrics and optional binary
+criteria, CortexMux includes the descriptions in the question instructions.
+SSH mode runs independently of TypeSafe API credentials.
+
+## Native oMLX decisions
+
+With a Studio server that advertises a model as `decision`, use its existing
+`providers.mlx` base URL and inference credentials for `mux.decide()`:
+
+```toml
+[providers.typesafe]
+enabled = true
+use_omlx = true
+default_model = "JEV-9B-MLX-NVFP4"
+timeout_seconds = 120
+```
+
+Select a single Studio transport by removing the `providers.typesafe.ssh`
+table when enabling native oMLX. The client discovers decision models through
+`GET /v1/models` and calls `POST /v1/systemone`. oMLX manages model residency
+and eviction. The Studio host must be approved under the usual MLX policy.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -10,11 +11,17 @@ import httpx
 from cortexmux.core.bounded_http import read_bounded
 from cortexmux.core.exceptions import (
     ConfigurationError,
+    InferenceInterruptedError,
     ModelNotFoundError,
+    ProviderCapacityError,
+    ProviderInsufficientMemoryError,
+    ProviderModelTooLargeError,
     ProviderResponseError,
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
+from cortexmux.providers.mlx.telemetry import read_capacity
+from cortexmux.queue import AttemptGuard, MemoryObservation, QueueConfig, SQLiteQueue
 
 
 def validate_mlx_base_url(base_url: str) -> str:
@@ -52,6 +59,8 @@ class MLXClient:
         api_key: str | None = None,
         provider_name: str = "mlx",
         timeout: float = 120,
+        coordinator: QueueConfig | None = None,
+        before_attempt: AttemptGuard | None = None,
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = validate_mlx_base_url(base_url)
@@ -60,6 +69,14 @@ class MLXClient:
         self._client = client or httpx.AsyncClient(timeout=timeout, trust_env=False)
         self._api_key = api_key
         self._timeout = timeout
+        self.queue = (
+            SQLiteQueue(coordinator, "mlx:" + str(httpx.URL(self.base_url)))
+            if coordinator
+            else None
+        )
+        self._pending: set[asyncio.Task[Any]] = set()
+        self._closed = False
+        self._before_attempt = before_attempt
 
     async def complete(
         self,
@@ -70,17 +87,81 @@ class MLXClient:
         private_audit: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Return one completed JSON response without exposing error bodies."""
-        context = {"provider": self._provider_name, "request_id": request_id}
+        return await self._json_request(
+            "POST",
+            "/chat/completions",
+            payload=payload,
+            request_id=request_id,
+            timeout=timeout,
+            private_audit=private_audit,
+        )
+
+    async def _json_request(
+        self,
+        method: str,
+        path: str,
+        *,
+        payload: dict[str, Any] | None = None,
+        request_id: str | None = None,
+        timeout: float | None = None,
+        private_audit: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        async def send() -> dict[str, Any]:
+            return await self._send(
+                method,
+                path,
+                payload=payload,
+                request_id=request_id,
+                timeout=timeout,
+                private_audit=private_audit,
+            )
+
+        if self.queue is None or method != "POST" or payload is None:
+            return await send()
+        if self._closed:
+            raise ProviderCapacityError("Closed MLX queue.")
+        budgets = self.queue.c.stats_probe_budgets
+
+        async def probe() -> dict[str, MemoryObservation]:
+            return await read_capacity(self._client, self.base_url, self._api_key, budgets)
+
+        task = asyncio.create_task(
+            self.queue.run(
+                str(payload.get("model", "")),
+                send,
+                before_attempt=self._before_attempt,
+                probe=probe if budgets else None,
+                retry=payload.get("stream", False) is False
+                and not any(k in payload for k in ("tools", "functions")),
+            )
+        )
+        self._pending.add(task)
+        try:
+            return await task
+        finally:
+            self._pending.discard(task)
+
+    async def _send(
+        self,
+        method: str,
+        path: str,
+        *,
+        payload: dict[str, Any] | None = None,
+        request_id: str | None = None,
+        timeout: float | None = None,
+        private_audit: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        context: dict[str, object] = {"provider": self._provider_name, "request_id": request_id}
         try:
             async with self._client.stream(
-                "POST",
-                f"{self.base_url}/chat/completions",
+                method,
+                f"{self.base_url}{path}",
                 headers={"Authorization": f"Bearer {self._api_key}"} if self._api_key else {},
                 json=payload,
                 timeout=self._timeout if timeout is None else timeout,
                 follow_redirects=False,
             ) as streamed:
-                response_format = payload.get("response_format")
+                response_format = payload.get("response_format") if payload is not None else None
                 schema_format = (
                     response_format.get("json_schema")
                     if isinstance(response_format, dict)
@@ -102,15 +183,39 @@ class MLXClient:
                         **context,
                     )
                 body = await read_bounded(streamed, context=context, audit=private_audit)
-                # aiter_bytes already decodes Content-Encoding; do not decode it twice.
-                response = httpx.Response(streamed.status_code, content=body)
+                response = httpx.Response(
+                    streamed.status_code,
+                    # aiter_bytes has already decoded any content encoding.
+                    headers={
+                        k: v
+                        for k, v in streamed.headers.items()
+                        if k not in {"content-encoding", "content-length"}
+                    },
+                    content=bytes(body),
+                )
         except httpx.TimeoutException:
             raise ProviderTimeoutError("MLX request timed out.", **context) from None
         except httpx.RequestError:
             raise ProviderUnavailableError("MLX is unavailable.", **context) from None
+        if private_audit is not None:
+            private_audit.update(
+                response_body=response.content,
+                status_code=response.status_code,
+                server_version_header=response.headers.get("x-mlx-vlm-version"),
+            )
+        if self.queue and method == "POST" and response.status_code in (200, 400, 507):
+            _check_capacity(response)
         if response.status_code == 404:
             raise ModelNotFoundError("MLX model or endpoint was not found.", **context)
         if not response.is_success:
+            retry_after = response.headers.get("retry-after", "").strip()
+            if (
+                response.status_code == 429
+                and retry_after.isascii()
+                and retry_after.isdigit()
+                and len(retry_after) <= 9
+            ):
+                context["retry_after_seconds"] = int(retry_after)
             raise ProviderResponseError(
                 "MLX returned an error response.",
                 status_code=response.status_code,
@@ -122,6 +227,8 @@ class MLXClient:
             raise ProviderResponseError("MLX returned malformed JSON.", **context) from None
         if not isinstance(data, dict):
             raise ProviderResponseError("MLX returned an unexpected JSON value.", **context)
+        if self.queue and method == "POST" and data.get("error"):
+            raise ProviderResponseError("Embedded MLX error.", **context)
         return data
 
     async def server_version(self, *, request_id: str, timeout: float | None) -> str | None:
@@ -157,5 +264,50 @@ class MLXClient:
 
     async def close(self) -> None:
         """Close only a client created by this instance."""
+        self._closed = True
+        pending = list(self._pending)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
         if self._owns_client:
             await self._client.aclose()
+
+
+def _check_capacity(response: httpx.Response) -> None:
+    """Recognize only bounded error envelopes, never generated choice text."""
+    if len(response.content) > 16384:
+        return
+    try:
+        data = response.json()
+    except (ValueError, RecursionError):
+        return
+    if not isinstance(data, dict) or data.get("choices"):
+        return
+    error = data.get("error")
+    status = response.status_code
+    if status == 200 and not error:
+        return
+    kind = error.get("type") if isinstance(error, dict) else None
+    message = error.get("message") if isinstance(error, dict) else error or data.get("detail")
+    text = message.lower() if isinstance(message, str) else ""
+    codes = (error.get("omlx_code"), error.get("code")) if isinstance(error, dict) else ()
+    if "prefill_memory_aborted" in codes or any(
+        signal in text for signal in ("aborted", "interrupted", "disconnected")
+    ):
+        raise InferenceInterruptedError("Unconfirmed inference interruption.", status_code=status)
+    if kind == "ModelTooLargeError":
+        raise ProviderModelTooLargeError("Static model limit.", status_code=status)
+    if (
+        "prefill_memory_exceeded" in codes
+        or kind == "InsufficientMemoryError"
+        or (
+            text.startswith("cannot load ")
+            and "projected memory" in text
+            and "dynamic memory ceiling" in text
+        )
+        or text.startswith("omlx prefill memory guard rejected")
+    ):
+        raise ProviderInsufficientMemoryError("Memory admission refused.", status_code=status)
+    if status == 200:
+        raise ProviderResponseError("Embedded MLX error.", status_code=status)

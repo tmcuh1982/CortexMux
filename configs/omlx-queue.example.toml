@@ -1,0 +1,27 @@
+# Merge into each local client's configuration. Keep existing model bindings.
+[providers.mlx]
+enabled = true
+base_url = "http://127.0.0.1:8080/v1"
+
+[providers.mlx.coordinator]
+path = "~/.local/share/cortexmux/inference.sqlite3"
+resource_group = "mac-studio-main"
+priority = "normal"
+strategy = "model_affinity"
+max_queue_size = 500
+max_batch = 8
+session_seconds = 60
+aging_seconds = 30
+lease_seconds = 60
+queue_timeout = 300
+total_timeout = 600
+delays = [15, 60]
+jitter = 0.2
+
+# Optional. Uncommenting a budget authorizes GET /admin/api/stats with
+# the configured MLX credential. Replace the illustrative ID and bytes.
+# [providers.mlx.coordinator.stats_probe_budgets."model-id"]
+# weights = 16000000000
+# additional_kv = 1000000000
+# prefill = 1000000000
+# margin = 3000000000

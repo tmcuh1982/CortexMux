@@ -128,3 +128,27 @@ class RemoteHostNotAllowedError(SecurityError):
 
 class OutputPathError(SecurityError):
     """An output path escapes its configured root or would overwrite a file."""
+
+
+class ProviderCapacityError(CortexMuxError):
+    """Coordination failed or the resource is quarantined."""
+
+
+class ProviderQueueTimeoutError(ProviderCapacityError):
+    """Admission or logical deadline expired."""
+
+
+class ProviderQueueFullError(ProviderCapacityError):
+    """The shared queue is full."""
+
+
+class ProviderInsufficientMemoryError(ProviderCapacityError):
+    """Server explicitly rejected inference before generation."""
+
+
+class ProviderModelTooLargeError(ProviderCapacityError):
+    """Model exceeds a static limit."""
+
+
+class InferenceInterruptedError(ProviderResponseError):
+    """The provider reported interruption without confirming release of capacity."""

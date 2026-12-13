@@ -38,6 +38,14 @@ local models together. Each result keeps only a bounded output excerpt for
 diagnosis; suites should still contain synthetic or otherwise approved
 benchmark inputs.
 
+## Compatibility is a separate qualification
+
+The scoring manifest above is not a compatibility registry and does not certify
+server builds, model artifacts or normalization rules. Follow the
+[compatibility requalification process](compatibility-requalification.md) when
+any part of a deployment combination changes. That process also distinguishes
+released CortexMux capabilities from integration work prepared for UniversRobot.
+
 ## OpenAI opt-in
 
 The OpenAI provider is disabled by default. Enabling it requires all three:

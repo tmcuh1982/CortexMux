@@ -16,6 +16,8 @@ from cortexmux.core.exceptions import ConfigurationError
 from cortexmux.core.types import TaskType
 from cortexmux.mcp.schemas import MCPServerConfig
 from cortexmux.providers.codex.schemas import CodexConfig
+from cortexmux.providers.mlx.schemas import MLXProfileBinding
+from cortexmux.queue import QueueConfig
 
 
 class CoreConfig(BaseModel):
@@ -161,6 +163,12 @@ class QwenCloudConfig(BaseModel):
     defaults: GeminiDefaults = Field(default_factory=GeminiDefaults)
 
 
+class MLXDefaults(GeminiDefaults):
+    """Default model identities for MLX tasks."""
+
+    vision: str | None = None
+
+
 class MLXConfig(BaseModel):
     """Opt-in MLX server configuration; base_url includes the host IP and port."""
 
@@ -168,12 +176,14 @@ class MLXConfig(BaseModel):
     base_url: str = "http://127.0.0.1:8080/v1"
     timeout_seconds: float = Field(default=120, gt=0)
     api_key: SecretStr | None = Field(default=None, repr=False)
+    coordinator: QueueConfig | None = None
+    json_fence_models: tuple[str, ...] = ()
     api_key_env: str = Field(default="MLX_API_KEY", min_length=1)
-    defaults: GeminiDefaults = Field(default_factory=GeminiDefaults)
-
-    server_version: str | None = None
+    defaults: MLXDefaults = Field(default_factory=MLXDefaults)
+    server_version: str | None = Field(default=None, min_length=1)
     check_openapi_version: bool = False
     behavior_profiles: dict[str, BehaviorBinding] = Field(default_factory=dict, repr=False)
+    compatibility_profiles: dict[str, MLXProfileBinding] = Field(default_factory=dict, repr=False)
 
 
 class OMLXConfig(MLXConfig):
@@ -181,6 +191,17 @@ class OMLXConfig(MLXConfig):
 
     base_url: str = "http://127.0.0.1:8000/v1"
     api_key_env: str = Field(default="OMLX_API_KEY", min_length=1)
+
+
+class JevSSHConfig(BaseModel):
+    """SSH destination and fixed launcher for the Studio decision model."""
+
+    model_config = ConfigDict(extra="forbid")
+    host: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9.-]*$")
+    user: str = Field(pattern=r"^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$")
+    launcher: str = Field(pattern=r"^/[^\x00\r\n]+$")
+    identity_file: Path
+    host_key_alias: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9.-]*$")
 
 
 class TypeSafeConfig(BaseModel):
@@ -192,6 +213,15 @@ class TypeSafeConfig(BaseModel):
     api_key: SecretStr | None = Field(default=None, repr=False)
     api_key_env: str = Field(default="TYPESAFE_API_KEY", min_length=1)
     default_model: str = Field(default="jev-latest", min_length=1)
+    ssh: JevSSHConfig | None = None
+    use_omlx: bool = False
+
+    @model_validator(mode="after")
+    def single_studio_transport(self) -> TypeSafeConfig:
+        """Select one transport for decision requests."""
+        if self.use_omlx and self.ssh is not None:
+            raise ValueError("Choose either native oMLX or the SSH launcher.")
+        return self
 
 
 class ComfyUIConfig(BaseModel):
