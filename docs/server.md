@@ -7,7 +7,7 @@ outside this queue. Existing local CLI commands keep their original behavior.
 
 ## Start the server
 
-Install `cortexmux[server]==1.4.0` from the release wheel on the server.
+Install `cortexmux[server]==1.4.1` from the release wheel on the server.
 Copy [the server example](../configs/server.example.toml) and edit the aliases,
 provider endpoint and model IDs. Each target must be an enabled mlx, mlx_lm,
 mlx_vlm or omlx provider with a coordinator. Use the same path and resource
@@ -170,6 +170,9 @@ These routes are opt-in. The existing HTTP contract remains at version 2.
 
 ## macOS user services
 
+The [platform study](server-design/README.md) tracks future deployment
+and administration options. The instructions below apply to contract v2.
+
 For the Studio deployment the launch agent local.cortexmux.server runs
 `~/.local/share/cortexmux/gateway/venv/bin/cortexmux serve` with
 `~/.local/share/cortexmux/gateway/server.toml`. From the Studio account,
@@ -180,10 +183,29 @@ cd ~/.local/share/cortexmux/gateway
 venv/bin/cortexmux queue --config server.toml status
 ```
 
-The client agent local.cortexmux.tunnel maintains the SSH forward.
-Both agents run in the respective logged-in GUI sessions. To stop an
-agent on its own host, use `launchctl bootout gui/$(id -u)/LABEL` with
-the appropriate label. To start it again, use
-`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/LABEL.plist`.
+On the Mini, install `tools/cortexmux_tunnel.py` as `relay.py` in the
+private directory `~/.local/share/cortexmux/tunnel` (0700). Keep the existing
+private `links.plist` and `mode` files. Use a root-owned LaunchDaemon
+`local.cortexmux.tunnel` with UserName and HOME set to the client account,
+absolute Python and script paths, -I -B, RunAtLoad and KeepAlive. Remove
+the old GUI agent after checking both authenticated /health responses.
+The Studio agent still needs its own session.
+
+On macOS, check **Privacy & Security → Local Network** for the exact Python
+executable running the daemon. A successful interactive SSH connection can
+coexist with a policy denial for that executable. If SSH reports
+`No route to host`, check the interface address and route, then look for
+outbound SSH drops with reason `NECP` in the kernel log. Verify permission
+again after replacing Python. A running job alone does not prove connectivity.
+Compare the PID from `launchctl print system/local.cortexmux.tunnel` with
+the listener from `lsof -nP -iTCP:18787 -sTCP:LISTEN`.
+
+In auto mode only probes run concurrently. Ethernet waits up to 150 ms
+for Thunderbolt after a successful probe. Each client stream stays pinned,
+even on failure. Check `status` for the listener PID and active counts.
+Per-link `*.state` files record Unix time and SSH startup, socket creation
+or classified exit. Socket creation alone does not establish gateway health.
+Before maintenance verify the listener PID, zero active clients and zero
+pending gateway requests. Send SIGTERM to the relay PID to drain clients.
 The supplied example leaves external activity monitoring off because the
 inference listener may not expose admin statistics.

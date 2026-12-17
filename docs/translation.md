@@ -71,3 +71,7 @@ Declare source identifiers such as `CB7` in `references` for exact copying and
 exclusion from numeric parsing. Adjacent measures remain subject to the quantity
 check. Use `decisive_span` to require the arbiter to cite a particular source
 component. This checks the evidence span; semantic fidelity still requires judgment.
+
+On a translation retry, the model checks feedback against the source and
+translation requirements before revising. The prompt asks it to preserve
+faithful wording. An unchanged draft can still require review.

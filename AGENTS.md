@@ -11,6 +11,22 @@ Chart and Markdown report fields remain for backward compatibility, but new
 work should prioritize structured analysis results, source provenance, and
 verified calculations.
 
+## Working on CortexMux
+
+- Check proposed fixes and review feedback against the code, tests and source
+  evidence. Explain any disagreement or correct the underlying mistake.
+- Verify the requested outcome. If one step is blocked, try another approach
+  within scope, finish independent work and report what remains unverified.
+  Ask before substituting a different deliverable.
+- During longer interactive tasks, share meaningful findings or changes of
+  direction about once a minute. Skip updates while nothing changes.
+- Write user-facing reports for their intended readers. Include relevant
+  evidence and limitations and keep internal working notes out.
+- Tune prompts one change at a time. Preserve schema, safety and provenance
+  requirements. Compare the same representative inputs with the same model
+  and reasoning settings. Distinguish offline contract tests from model
+  evaluations and respect the network rules below.
+
 ## Architecture boundaries
 
 - Keep provider-specific behavior outside the router.

@@ -4,8 +4,19 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-17
+
+### Changed
+- Ask web extractors to check suggested values against the page and translation
+  engines to revise only confirmed errors on retry.
+
 ### Added
 
+- Add a standalone [macOS SSH relay](docs/server.md#macos-user-services)
+  with bounded Thunderbolt preference, per-link diagnostics and no replay
+  after forwarding. The relay ships in the source archive.
+- Document the [server platform study](docs/server-design/README.md)
+  in French. API contract v2 and the current authentication model remain unchanged.
 - Include [CortexMux Images 1.2](tools/cortexmux-images/README.md) as a
   separate macOS tool in the repository with its own local build script.
   Both Python distributions exclude the desktop tool.
