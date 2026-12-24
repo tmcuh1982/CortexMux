@@ -16,3 +16,9 @@ Keep provider behavior out of the router, lazily import optional packages, add
 tests and a changelog entry for public API changes, and document security or
 compatibility effects. Pull requests should be focused and explain validation.
 
+
+## Proposing a change
+
+[Open an issue](https://github.com/tmcuh1982/CortexMux/issues/new/choose) to discuss a feature before implementation. No fork is needed to make a suggestion. For code changes, link the issue in a focused pull request against `main`. The maintainer decides what enters the official release. This workflow does not limit the [MIT license](LICENSE).
+
+Use synthetic examples. Remove credentials, private prompts, local paths and provider settings from reports and patches.

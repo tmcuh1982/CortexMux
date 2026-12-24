@@ -403,3 +403,7 @@ The opt-in `codex` provider supports ChatGPT-managed login, text/structured
 responses and account limits through local App Server stdio. See [Codex setup and limitations](docs/codex.md).
 
 For private response fixtures and offline replay, see [Codex local testing](docs/codex-local-testing.md).
+
+## Suggest a change
+
+[Request a feature or report a bug](https://github.com/tmcuh1982/CortexMux/issues/new/choose) without a fork. See the [contribution guide](CONTRIBUTING.md) to submit a patch.
