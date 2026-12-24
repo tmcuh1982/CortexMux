@@ -59,9 +59,13 @@ async def gateway(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             json={
                 "model": None if prompt == "wrong" else body["model"],
                 "usage": {
+                    "input_tokens": 11,
+                    "prompt_tokens": 11,
+                    "completion_tokens": 3,
+                    "output_tokens": 3,
                     "completion_tokens_details": {
                         "reasoning_tokens": None if prompt == "missing" else 0
-                    }
+                    },
                 },
                 "choices": [
                     {
@@ -81,7 +85,7 @@ async def gateway(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             "cortexmux.facade.MLXClient", lambda url, **kw: MLXClient(url, client=upstream, **kw)
         )
         monkeypatch.delenv("MLX_API_KEY", raising=False)
-        app = create_app(config, token="t" * 40)
+        app = create_app(config, token="t" * 40, traffic_path=tmp_path / "calls.sqlite3")
         async with (
             app.router.lifespan_context(app),
             httpx.AsyncClient(
@@ -284,3 +288,33 @@ async def test_recover_structured_response_without_replaying(gateway):
             assert recovered.content == response.content
             assert recovered.headers["cache-control"] == "no-store"
     assert len(seen) == 2
+
+
+async def test_cm09_receipt(gateway, tmp_path: Path):
+    import time
+
+    from tools.monitor.app import _traffic
+
+    c, _ = gateway
+    c.headers.update(AUTH)
+
+    async def send(agent):
+        r = await c.post(
+            "/v1/chat/completions",
+            headers={"X-CortexMux-App": "sample-app", "X-CortexMux-Agent": agent},
+            json={"model": "qwen", "messages": [{"role": "user", "content": "private-synthetic"}]},
+        )
+        assert r.status_code == 200
+        return r.json()["audit"]["attempts"][0]["queue_id"]
+
+    keys = await asyncio.gather(send("worker-a"), send("worker-b"))
+    for _ in range(100):
+        db = _traffic(tmp_path / "calls.sqlite3", time.time())
+        if len(db) == 2 and all(r["terminal"] == "success" for r in db.values()):
+            break
+        await asyncio.sleep(0.01)
+    assert [db[k]["agent"] for k in keys] == ["worker-a", "worker-b"]
+    for row in db.values():
+        assert row["incoming"] == 11 and row["outgoing"] == 3
+        assert row["api"] == "/v1/chat/completions" and row["app"] == "sample-app"
+    assert "private-synthetic" not in repr(db)

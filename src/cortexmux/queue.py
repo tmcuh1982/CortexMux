@@ -26,6 +26,7 @@ from cortexmux.core.exceptions import (
     ProviderTimeoutError,
     ProviderUnavailableError,
 )
+from cortexmux.traffic import current_call
 
 T = TypeVar("T")
 _DAY = 86400
@@ -652,6 +653,8 @@ class SQLiteQueue:
         try:
             try:
                 await asyncio.shield(entering)
+                if observation := current_call.get():
+                    observation.enter(key)
             except asyncio.CancelledError:
                 await entering
                 raise

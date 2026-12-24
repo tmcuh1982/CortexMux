@@ -44,6 +44,7 @@ from cortexmux.schemas.decisions import DecisionQuestion
 from cortexmux.schemas.requests import DecisionRequest, StructuredOutputRequest
 from cortexmux.schemas.responses import DecisionResponse, StructuredResponse
 from cortexmux.server_contracts import describe, studio_binding, vectors
+from cortexmux.traffic import Traffic, current_call
 from cortexmux.version import __version__
 
 if TYPE_CHECKING:
@@ -301,7 +302,9 @@ async def _infer(mux: CortexMux, data: _Input) -> dict[str, Any]:
     }
 
 
-def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlette:
+def create_app(
+    config: CortexMuxConfig, *, token: str | None = None, traffic_path: Path | None = None
+) -> Starlette:
     """Create one ASGI application. Its lifespan owns provider cleanup."""
     try:
         from starlette.applications import Starlette
@@ -340,16 +343,24 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
     history: OrderedDict[str, dict[str, Any]] = OrderedDict()
     mux = CortexMux(config, before_inference_attempt=record_attempt)
     pending = 0
+    traffic = Traffic(traffic_path) if traffic_path else None
 
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         async with mux:
-            yield
+            writer = asyncio.create_task(traffic.run()) if traffic else None
+            try:
+                yield
+            finally:
+                if traffic and writer:
+                    await traffic.buffer.put(None)
+                    await writer
 
     async def dispatch(request: Request) -> Response:
         nonlocal pending
         audit: dict[str, Any] = {}
         receipt: Receipt | None = None
+        observation = None
 
         def error(code: str, status: int) -> Response:
             result: dict[str, Any] = {"error": {"type": code, "message": code}}
@@ -472,11 +483,15 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
                 del history[
                     next(key for key, value in history.items() if value["terminal"] != "pending")
                 ]
+            if traffic:
+                observation = traffic.begin(request.headers, request.url.path, data.model)
+            trace_token = current_call.set(observation)
             token = current_receipt.set(receipt)
             try:
                 task = asyncio.create_task(_infer(mux, data))
             finally:
                 current_receipt.reset(token)
+                current_call.reset(trace_token)
             disconnected = asyncio.ensure_future(request.receive())
             try:
                 await asyncio.wait((task, disconnected), return_when=asyncio.FIRST_COMPLETED)
@@ -560,6 +575,8 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             if audit.get("terminal") == "pending":
                 audit["terminal"] = "disconnected_unknown"
             pending -= 1
+            if observation and receipt:
+                observation.finish(audit["terminal"], receipt.metadata)
 
     routes = [
         Route(path, dispatch, methods=["GET"])

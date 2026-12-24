@@ -4,6 +4,16 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+- CM09 now joins queue entries with opt-in client, agent and endpoint metadata.
+  Show live attribution and per-endpoint input/output usage with coverage and
+  application breakdown. Count only reported usage, once per queue ID.
+
+- Add CM09 Studio Monitor with read-only live queue and oMLX metrics, owner-only Tailscale access and a private 30-day history.
+
+- Add an optional multi-token chat and embeddings gateway behind Tailscale Serve with client-scoped receipt lookup.
+
+- Add an optional text-only Paseo ACP bridge with Studio model selection through the local gateway.
+
 - Support an opt-in, separate mutual-TLS oMLX activity listener on loopback.
   Parse nested activity and memory readings, preserve legacy stats support
   and treat reserved engines as busy before generation counters appear.

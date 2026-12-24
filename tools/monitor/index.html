@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CortexMux · Monitor</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body>
+<header><div class="wrap bar"><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="#52e1bd" stroke-width="3.5" d="M27 8 16 2 4 9v14l12 7 11-6M27 16 16 10l-6 3.5v5L16 22Z"/></svg>CortexMux <span>Monitor</span></div><div class="bar"><span class="host">Serveur</span><span class="pill" id="connection" role="status">Connexion…</span></div></div></header>
+<main class="wrap">
+<div class="bar title"><h1>Trafic en direct</h1><label>Actualisation <select id="interval" aria-label="Actualisation"><option value="3">3 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="0">Pause</option></select></label></div>
+<p id="notice" role="alert" hidden></p>
+<section class="metrics">
+<article><label>Moteur oMLX</label><strong id="engine">—</strong><small id="resident">Modèles résidents</small></article>
+<article><label>Mémoire oMLX</label><strong id="memory">—</strong><progress id="gauge" max="100" value="0" aria-label="Mémoire oMLX"></progress></article>
+<article><label>File CortexMux</label><strong id="waiting">—</strong><small id="active">En cours</small></article>
+<article><label>Quarantaine</label><strong id="quarantine">—</strong><small>Requêtes à vérifier</small></article>
+</section>
+<section id="live" aria-label="Requêtes en cours"></section>
+<div class="bar title"><h2>Historique</h2><nav id="period" aria-label="Période"><button data-hours="1">1 h</button><button data-hours="24" aria-pressed="true">24 h</button><button data-hours="168">7 j</button><button data-hours="720">30 j</button></nav></div>
+<div class="filters"><select id="model" aria-label="Modèle"><option value="">Tous les modèles</option></select><select id="status" aria-label="État"><option value="">Tous les états</option></select><select id="app" aria-label="Application"><option value="">Toutes les applications</option></select><select id="agent" aria-label="Agent"><option value="">Tous les agents</option></select><select id="api" aria-label="API"><option value="">Toutes les API</option></select><input id="query" type="search" maxlength="32" placeholder="Identifiant de file" aria-label="Identifiant de file"></div>
+<section class="panel usage">
+<div class="bar"><h3>Consommation par API</h3><label><input id="split" type="checkbox" checked> Détail par application</label><small id="meter"></small></div>
+<div class="scroll"><table><thead><tr><th>API</th><th>Application</th><th>Appels</th><th>Succès</th><th>Tokens en entrée</th><th>Tokens en sortie</th></tr></thead><tbody id="stats"></tbody></table></div>
+<small id="counts"></small>
+</section>
+<section class="panel">
+<div class="summary"><div><b id="total">—</b>requêtes observées</div><div><b id="ok">—</b>terminées</div><div title="95 % des délais mesurables avant première admission sont inférieurs ou égaux à cette valeur"><b id="p95">—</b>attente P95</div></div>
+<div id="chart" aria-label="Entrées dans la file par intervalle"></div>
+<div class="bar axis"><span id="start"></span><span id="hint">Entrées dans la file</span><span id="end"></span></div>
+<div class="scroll"><table><thead><tr><th>Entrée</th><th>Modèle</th><th>État</th><th>Attente</th><th title="Durée totale depuis l’entrée, attente incluse">Total</th><th>Identifiant de file</th><th>Application · agent</th><th>API</th></tr></thead><tbody id="history"></tbody></table></div>
+<div class="bar pager"><small id="page">—</small><div><button id="prev">← Précédent</button> <button id="next">Suivant →</button></div></div>
+</section>
+<footer id="coverage"></footer>
+</main>
+<dialog id="detail"><div class="bar"><h2>Détail de la requête</h2><button id="close" aria-label="Fermer">Fermer</button></div><p id="identifier"></p><div id="steps"></div><small>Première occurrence de chaque événement · heure locale</small></dialog>
+</body></html>
