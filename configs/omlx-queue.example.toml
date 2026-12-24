@@ -6,7 +6,7 @@ base_url = "http://127.0.0.1:8080/v1"
 [providers.mlx.coordinator]
 path = "~/.local/share/cortexmux/inference.sqlite3"
 resource_group = "mac-studio-main"
-# "wait" or "recover" authorizes same-origin GET /admin/api/stats.
+# "wait" or "recover" authorizes same-origin GET /admin/api/stats by default.
 # Both require complete activity counters. Keep off on inference-only proxies.
 activity_policy = "off"
 priority = "normal"
@@ -28,3 +28,12 @@ jitter = 0.2
 # additional_kv = 1000000000
 # prefill = 1000000000
 # margin = 3000000000
+
+# Optional separate HTTPS activity endpoint on 127.0.0.1, with mutual TLS.
+# Use an isolated credential on the inference host. Never put its value here.
+# [providers.mlx.coordinator.dashboard]
+# port = 18443
+# ca_file = "/private/example/ca.crt"
+# cert_file = "/private/example/client.crt"
+# key_file = "/private/example/client.key"
+# token_env = "CORTEXMUX_DASHBOARD_TOKEN"

@@ -91,6 +91,17 @@ class ServerSnapshot(BaseModel):
 CapacityProbe = Callable[[], Awaitable[ServerSnapshot | dict[str, MemoryObservation]]]
 
 
+class DashboardConfig(BaseModel):
+    """Explicit loopback-only oMLX activity listener with mutual TLS."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    port: int = Field(ge=1, le=65535)
+    ca_file: str = Field(min_length=1)
+    cert_file: str = Field(min_length=1)
+    key_file: str = Field(min_length=1)
+    token_env: str = Field(pattern=r"^[A-Za-z_][A-Za-z_0-9]*$")
+
+
 class QueueConfig(BaseModel):
     """Opt in by supplying this section on a provider."""
 
@@ -99,6 +110,7 @@ class QueueConfig(BaseModel):
     resource_group: str | None = Field(None, min_length=1)
     aliases: dict[str, str] = Field(default_factory=dict)
     activity_policy: Literal["off", "wait", "recover"] = "off"
+    dashboard: DashboardConfig | None = None
     stats_probe_budgets: dict[str, MemoryBudget] = Field(default_factory=dict, max_length=128)
     priority: Literal["interactive", "normal", "background"] = "normal"
     strategy: Literal["fifo", "model_affinity"] = "model_affinity"
@@ -138,6 +150,8 @@ class SQLiteQueue:
         exclude = {"path", "resource_group", "priority", "queue_timeout", "total_timeout"}
         if config.activity_policy == "off":
             exclude.add("activity_policy")
+        if config.dashboard is None:
+            exclude.add("dashboard")
         if not config.stats_probe_budgets:
             exclude.add("stats_probe_budgets")
         self.policy = _hash(config.model_dump_json(exclude=exclude))

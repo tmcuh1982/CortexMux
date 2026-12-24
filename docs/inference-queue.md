@@ -82,6 +82,47 @@ unresolved reservations at the last sweep. compaction indicates skipped,
 pending, completed, failed or incomplete. The top-level quarantined
 count is the current count for the selected group.
 
+## Separate oMLX activity listener (CM02)
+
+For oMLX 0.8.7 with separate inference and administration ports, configure
+the coordinator on the **inference host**. This optional example uses a
+new private queue path. Drain existing callers before changing any shared
+policy. Never run two independent queues against the same physical device.
+
+```toml
+[providers.mlx_vlm.coordinator]
+path = "~/.local/share/cortexmux/cm02/inference.sqlite3"
+resource_group = "studio"
+activity_policy = "wait"
+
+[providers.mlx_vlm.coordinator.dashboard]
+port = 18443
+ca_file = "/private/example/ca.crt"
+cert_file = "/private/example/client.crt"
+key_file = "/private/example/client.key"
+token_env = "CORTEXMUX_DASHBOARD_TOKEN"
+```
+
+The example paths are placeholders. Provision the credential separately
+on the host, with a private client key and a dedicated trusted CA. Use
+least privilege. The native dashboard may require administrator rights.
+Do not distribute those credentials to client applications. Never include
+the token value in TOML. The monitor opens a separate HTTPS client to
+127.0.0.1 only, verifies the server identity and presents a client
+certificate. It issues only GET /admin/api/activity. No redirects,
+proxy environment or fallback to the inference credential. A missing
+credential or unreadable TLS configuration fails startup when enabled.
+The dashboard section alone does not enable polling. Enable activity
+monitoring or supply explicit memory budgets on the coordinator.
+
+For split listeners the response must contain active_models. The legacy
+stats reader accepts flat and wrapped responses. A model with zero idle
+time can still be reserved between loading and prefill. Treat it as busy.
+Missing idle time on a loaded model in a wrapped response cannot confirm
+inactivity. The empty model list still requires a positive ceiling and
+complete global counters. An idle sample never proves individual admission.
+The optional integration check below also supports the split listener.
+
 ## External activity and automatic recovery
 
 Set `activity_policy` inside the provider coordinator section. The default
@@ -101,7 +142,7 @@ shared file as described above. All aliases must point to the same server.
   reservation. It never resends its payload. The requesting client retains
   its original deadline. With no waiting clients no background polling occurs.
 
-Both modes authorize the same-origin admin stats GET with the configured
+By default both modes authorize the same-origin admin stats GET with the configured
 credential, independently of memory budgets. They require a positive
 model_memory_max, global and per-model active and waiting counters and
 per-model loading, prefilling, generation, waiting and activity details.
@@ -148,7 +189,7 @@ documents privileged statistics. Deployment versions and available fields
 vary. The automatic reader targets the
 [oMLX 0.8.5 stats handler](https://github.com/jundot/omlx/blob/v0.8.5/omlx/admin/routes.py#L7045-L7455).
 
-A nonempty `stats_probe_budgets` table explicitly enables GET
+Without a separate dashboard, a nonempty `stats_probe_budgets` table enables GET
 `/admin/api/stats` on the configured MLX origin using its existing API
 credential. Use only with permission to read administrative statistics.
 The commented example in the TOML uses illustrative byte values. Replace

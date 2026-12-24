@@ -4,6 +4,11 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+- Support an opt-in, separate mutual-TLS oMLX activity listener on loopback.
+  Parse nested activity and memory readings, preserve legacy stats support
+  and treat reserved engines as busy before generation counters appear.
+  See [CM02](docs/inference-queue.md#separate-omlx-activity-listener-cm02).
+
 ## [1.4.2rc1] - 2026-12-24
 
 - Support pinned Studio profiles on oMLX 0.8.7, including Nano 95B oQ3e. Preserve existing 0.8.5 selectors.

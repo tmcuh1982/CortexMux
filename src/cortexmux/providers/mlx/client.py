@@ -22,7 +22,7 @@ from cortexmux.core.exceptions import (
     ProviderUnavailableError,
 )
 from cortexmux.providers.mlx.receipt import current_receipt
-from cortexmux.providers.mlx.telemetry import read_snapshot
+from cortexmux.providers.mlx.telemetry import DashboardMonitor, read_snapshot
 from cortexmux.queue import AttemptGuard, QueueConfig, ServerSnapshot, SQLiteQueue
 
 
@@ -67,6 +67,13 @@ class MLXClient:
     ) -> None:
         self.base_url = validate_mlx_base_url(base_url)
         self._provider_name = provider_name
+        self._monitor = (
+            DashboardMonitor(coordinator.dashboard)
+            if coordinator
+            and coordinator.dashboard
+            and (coordinator.stats_probe_budgets or coordinator.activity_policy != "off")
+            else None
+        )
         self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=timeout, trust_env=False)
         self._api_key = api_key
@@ -160,6 +167,8 @@ class MLXClient:
         budgets = self.queue.c.stats_probe_budgets
 
         async def probe() -> ServerSnapshot:
+            if self._monitor is not None:
+                return await self._monitor.snapshot(budgets)
             return await read_snapshot(self._client, self.base_url, self._api_key, budgets)
 
         task = asyncio.create_task(
@@ -309,6 +318,8 @@ class MLXClient:
             task.cancel()
         if pending:
             await asyncio.gather(*pending, return_exceptions=True)
+        if self._monitor is not None:
+            await self._monitor.close()
         if self._owns_client:
             await self._client.aclose()
 

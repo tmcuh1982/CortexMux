@@ -9,7 +9,7 @@ import pytest
 from cortexmux.core.config import CortexMuxConfig
 from cortexmux.core.security import validate_provider_url
 from cortexmux.providers.mlx.client import validate_mlx_base_url
-from cortexmux.providers.mlx.telemetry import read_snapshot
+from cortexmux.providers.mlx.telemetry import DashboardMonitor, read_snapshot
 
 pytestmark = [
     pytest.mark.integration,
@@ -35,8 +35,15 @@ async def test_live_omlx_stats() -> None:
         approved_hosts=config.core.approved_hosts,
     )
     key = mlx.api_key.get_secret_value() if mlx.api_key else os.getenv(mlx.api_key_env)
-    async with httpx.AsyncClient(trust_env=False) as client, asyncio.timeout(0.8):
-        snapshot = await read_snapshot(client, url, key, mlx.coordinator.stats_probe_budgets)
+    if mlx.coordinator.dashboard:
+        dashboard = DashboardMonitor(mlx.coordinator.dashboard)
+        try:
+            snapshot = await dashboard.snapshot(mlx.coordinator.stats_probe_budgets)
+        finally:
+            await dashboard.close()
+    else:
+        async with httpx.AsyncClient(trust_env=False) as client, asyncio.timeout(0.8):
+            snapshot = await read_snapshot(client, url, key, mlx.coordinator.stats_probe_budgets)
     if monitor and snapshot.activity == "unknown":
         pytest.fail("No trustworthy activity counters.")
     if mlx.coordinator.stats_probe_budgets and not snapshot.memory:

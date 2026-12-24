@@ -83,3 +83,62 @@ configuration and a consistent SQLite snapshot. Drain callers, compare
 model bindings and validate an isolated candidate with the same dependencies.
 On regression, drain and restore the previous environment and routes,
 reconcile uncertain receipts and never replay an ambiguous request.
+
+## CM02 · separate activity monitor, 24 December 2026
+
+The [optional dashboard monitor](inference-queue.md#separate-omlx-activity-listener-cm02)
+was exercised from an isolated temporary source tree on the Studio. The
+running gateway, configuration, model policies and SQLite schema were left
+unchanged. This qualifies the candidate reader, not a production rollout.
+
+The observer used the local HTTPS listener with mutual TLS, private CA,
+hostname verification and the existing dashboard authorization. No
+credential or raw response was exported. The initial passive run sampled
+360 times at roughly one-second intervals. It detected loading and
+inference but missed short generations. The controlled measurements sampled
+every 200 ms plus request latency during each synthetic request.
+
+Before each request, check the queue, pending HTTP work, loaded models,
+loading state and available headroom twice at least five seconds apart.
+Defer if another model is resident. Submit one short structured request
+through the existing gateway and verify its original receipt and result.
+No direct inference to oMLX, forced model eviction or retry by the test.
+
+| Local time | Observation |
+|---|---|
+| 08:35:41 | Cold Inkling load, then generation. The original counter-only reader reported idle between loading and visible generation for about seven seconds. |
+| 08:36:09 | Warm generation observed. |
+| 08:36:53 and 08:37:09 | After guarding against zero idle time, both warm generations were detected and followed by two idle observations five seconds apart. |
+| 08:38:53 | A private queue obtained the real dashboard activity and four budget observations. Its simulated inference transport received exactly one call. |
+| 08:52:30–08:52:47 | A cold test was deferred before submission because Nano was resident. |
+
+The first four synthetic responses were HTTP 200 with correct structured
+values, verified model identity and exactly one recorded attempt each.
+During the two warm checks after the correction, reported process usage
+rose from 19,235,732,528 to 19,526,630,644 bytes and from 19,119,291,440
+to 19,412,827,876 bytes. These differences are process-wide samples.
+They do not measure per-request KV costs. Zero additional KV, prefill and
+margin were used for diagnostics only, never as production sizing guidance.
+
+The installed oMLX code sets idle_seconds to zero while an engine is in
+use, including periods when the aggregate request counters can be zero.
+A loaded model with missing idle time in the nested format cannot confirm
+inactivity. These signals do not establish which request has started.
+Keep Q94 open. No automatic release of a production lease was tested.
+
+### Final cold check
+
+At 08:57, after natural eviction and two fresh idle checks, the final
+candidate observed one initial idle sample, ten loading samples and three
+busy samples during a fifth Inkling call. No idle sample intervened between
+loading and inference. The initial seven-second gap did not recur at the
+same duration. A separate offline regression covers the zero-counter case.
+
+A second caller used the candidate queue with activity_policy set to wait,
+a temporary SQLite file, real dashboard readings and a mock POST transport.
+The queue recorded three external loading observations, then external
+inference, and only then admitted its one simulated request. The real
+gateway returned HTTP 200, correct structured values, verified identity
+and one physical attempt. The monitor reported idle at 08:57:05 and
+08:57:10. All five synthetic calls used Inkling. No multi-model stress,
+pressure-induced retry or recovery of an uncertain production job was run.
