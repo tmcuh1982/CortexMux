@@ -16,7 +16,9 @@ from cortexmux.behavior import (
 from cortexmux.core.config import CortexMuxConfig
 from cortexmux.core.exceptions import ConfigurationError, ProviderResponseError
 
+_NANO = "NemoChonk-Nano-95B-A7B-Preview-oQ3e-mtp"
 _STUDIO = {
+    _NANO: "nano-95b-a7b-oq3e-mtp",
     "Qwen4-35B-A3B-oQ4e-mtp": "qwen4-35b-oq4e-mtp",
     "Inkling-2-Mini-oQ4e-mtp": "inkling-2-mini-oq4e-mtp",
     "gemma-4-31b-it-4bit": "gemma-4-31b-4bit",
@@ -25,7 +27,11 @@ _STUDIO = {
 
 def studio_binding(model: str, version: str | None) -> BehaviorBinding:
     """Bind the exact deployed selector, with offline syntax qualification only."""
-    if model not in _STUDIO or version != "0.8.5":
+    if (
+        model not in _STUDIO
+        or version not in ("0.8.5", "0.8.7")
+        or (model == _NANO and version != "0.8.7")
+    ):
         raise ConfigurationError("Unknown Studio model or oMLX version.")
     identity = ModelIdentity(server="omlx", server_version=version, model=model)
     fence = not model.startswith("Qwen")
@@ -89,7 +95,10 @@ def describe(config: CortexMuxConfig, alias: str) -> dict[str, Any]:
             []
             if not profile or profile.rules.reasoning == "unsupported"
             else [False]
-            if (target.studio_profile and target.model.startswith("gemma-"))
+            if (
+                target.studio_profile
+                and (target.model.startswith("gemma-") or target.model == _NANO)
+            )
             or (profile.provider == "omlx" and not profile.rules.omlx_configurable_think)
             else [False, True]
         ),

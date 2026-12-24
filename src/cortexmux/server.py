@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -333,6 +334,9 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             )
         mflux.validate_runtime(config.server.mflux_root.expanduser().absolute())
         catalog[mflux.MODEL] = mflux.describe_image()
+    # Opt-in, bounded, process-local. Only the original caller knows the key.
+    replies: OrderedDict[str, tuple[bytes, bytes, asyncio.TimerHandle]] = OrderedDict()
+
     history: OrderedDict[str, dict[str, Any]] = OrderedDict()
     mux = CortexMux(config, before_inference_attempt=record_attempt)
     pending = 0
@@ -363,7 +367,16 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             return error("unauthorized", 401)
         if request.method == "GET":
             if "correlation" in request.path_params:
-                entry = history.get(request.path_params["correlation"])
+                correlation = request.path_params["correlation"]
+                entry = history.get(correlation)
+                cached = replies.get(correlation)
+                key = request.headers.get("x-cortexmux-recovery", "")
+                if entry and cached and secrets.compare_digest(
+                    cached[0], hashlib.sha256(key.encode()).digest()
+                ):
+                    return Response(
+                        cached[1], media_type="application/json", headers={"Cache-Control": "no-store"}
+                    )
                 return JSONResponse({"audit": entry}) if entry else error("unknown_request", 404)
             if request.url.path == "/health":
                 return JSONResponse(
@@ -447,6 +460,9 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
                     normalization="strict" if data.strict_json_schema else data.normalization,
                     think=data.think,
                 )
+            previous = replies.pop(correlation, None)
+            if previous:
+                previous[2].cancel()
             history[correlation] = audit
             if len(history) > 1024:
                 del history[
@@ -481,7 +497,17 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
                 output["audit"] = audit
                 if receipt.private:
                     output["private"] = receipt.private
-                return JSONResponse(output, headers={"Cache-Control": "no-store"})
+                response = JSONResponse(output, headers={"Cache-Control": "no-store"})
+                key = request.headers.get("x-cortexmux-recovery", "")
+                if (len(key) == 64 and not capture and not receipt.private
+                        and isinstance(data, _Structured) and len(response.body) <= 262144):
+                    if len(replies) >= 64:
+                        replies.popitem(last=False)[1][2].cancel()
+                    timer = asyncio.get_running_loop().call_later(300, replies.pop, correlation, None)
+                    replies[correlation] = (
+                        hashlib.sha256(key.encode()).digest(), bytes(response.body), timer
+                    )
+                return response
             finally:
                 task.cancel()
                 disconnected.cancel()
