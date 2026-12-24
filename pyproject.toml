@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cortexmux"
-version = "1.4.0"
+version = "1.4.2rc1"
 description = "A modular, local-first router for AI and deterministic data-analysis tasks."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -61,7 +61,7 @@ dev = [
 cortexmux = "cortexmux.cli.main:app"
 
 [tool.hatch.build]
-exclude = ["**/*.codex-case.json", "**/*.codex-validation.json", ".cortexmux-private/**"]
+exclude = ["**/*.codex-case.json", "**/*.codex-validation.json", ".cortexmux-private/**", "/tools/cortexmux-images/**"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cortexmux"]

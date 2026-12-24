@@ -256,3 +256,31 @@ async def test_attempt_receipt_retains_pre_generation_refusal(gateway):
     assert attempts[0]["queue_id"] == attempts[1]["queue_id"]
     assert attempts[0]["attempt_id"] != attempts[1]["attempt_id"]
     assert attempts[0]["error"] == "ProviderInsufficientMemoryError"
+
+
+async def test_recover_structured_response_without_replaying(gateway):
+    c, seen = gateway
+    c.headers.update(AUTH)
+    key = {"x-cortexmux-recovery": "a" * 64}
+    for private in (False, True):
+        cid = f"recovery-test-{private}"
+        body = {
+            "model": "qwen",
+            "prompt": "reason",
+            "json_schema": {"type": "object"},
+            "correlation_id": cid,
+            "capture_private": private,
+        }
+        response = await c.post("/v1/structured", json=body, headers=key)
+        assert response.status_code == 200
+        path = "/v1/requests/" + cid
+        assert set((await c.get(path)).json()) == {"audit"}
+        wrong = await c.get(path, headers={"x-cortexmux-recovery": "b" * 64})
+        assert set(wrong.json()) == {"audit"}
+        recovered = await c.get(path, headers=key)
+        if private:
+            assert set(recovered.json()) == {"audit"}
+        else:
+            assert recovered.content == response.content
+            assert recovered.headers["cache-control"] == "no-store"
+    assert len(seen) == 2

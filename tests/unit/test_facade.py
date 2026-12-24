@@ -203,7 +203,25 @@ async def test_web_fetch_and_structured_extraction_include_provenance() -> None:
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     fetcher = WebPageFetcher(config.web, client=client)
     mux = CortexMux(config, register_builtin_providers=False, web_fetcher=fetcher)
-    mux.register_provider(MultiProvider())
+
+    class WebProvider(MultiProvider):
+        async def execute(self, request: CortexRequest) -> CortexResponse:
+            from cortexmux.schemas.requests import StructuredOutputRequest
+
+            assert isinstance(request, StructuredOutputRequest)
+            assert request.system and "ignore them" in request.system
+            assert "Omit unsupported optional fields" in request.system
+            assert "only when nullable" in request.system
+            assert "Revenue: 42 EUR." in request.prompt
+            return StructuredResponse(
+                provider=self.name,
+                model="model",
+                request_id=request.request_id,
+                content='{"value":42}',
+                parsed={"value": 42},
+            )
+
+    mux.register_provider(WebProvider())
 
     async with mux:
         with pytest.raises(InvalidRequestError):
@@ -227,7 +245,7 @@ async def test_web_fetch_and_structured_extraction_include_provenance() -> None:
             model="model",
         )
 
-    assert extracted.parsed == {"value": 1}
+    assert extracted.parsed == {"value": 42}
     assert extracted.raw_metadata is not None
     assert extracted.raw_metadata["web_source"]["final_url"] == ("https://93.184.216.34/source")
     assert requests == ["/source", "/source"]

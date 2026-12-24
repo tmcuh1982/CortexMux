@@ -114,3 +114,11 @@ DNS resolution and the HTTP connection are separate operating-system
 operations, so applications exposed to hostile tenants should also enforce
 egress firewall or proxy rules. Enabling `allow_private_hosts` can expose local
 services and should only be used in a trusted, isolated environment.
+
+### Missing evidence
+
+The extraction prompt asks the model to check suggested answers against the
+page, retain supported fields, omit unsupported optional fields and use null
+for missing required fields only when allowed. Design schemas accordingly.
+A required non-nullable field with no evidence has no faithful representation.
+Schema validation alone cannot establish factual accuracy.

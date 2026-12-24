@@ -4,6 +4,33 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+## [1.4.2rc1] - 2026-12-24
+
+- Support pinned Studio profiles on oMLX 0.8.7, including Nano 95B oQ3e. Preserve existing 0.8.5 selectors.
+
+- Support opt-in retrieval of a completed structured response after a lost
+  connection. The authenticated request history stays audit-only unless the
+  caller supplies its original random X-CortexMux-Recovery header. No private
+  captures. Memory only, five minutes, at most 64 responses of 256 KiB each.
+  Never log the recovery header or reuse it across requests.
+
+## [1.4.1] - 2026-12-17
+
+### Changed
+- Ask web extractors to check suggested values against the page and translation
+  engines to revise only confirmed errors on retry.
+
+### Added
+
+- Add a standalone [macOS SSH relay](docs/server.md#macos-user-services)
+  with bounded Thunderbolt preference, per-link diagnostics and no replay
+  after forwarding. The relay ships in the source archive.
+- Document the [server platform study](docs/server-design/README.md)
+  in French. API contract v2 and the current authentication model remain unchanged.
+- Include [CortexMux Images 1.2](tools/cortexmux-images/README.md) as a
+  separate macOS tool in the repository with its own local build script.
+  Both Python distributions exclude the desktop tool.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
