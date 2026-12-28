@@ -423,7 +423,7 @@ class ServerConfig(BaseModel):
     mflux_root: Path | None = None
     models: dict[str, ServerModel] = Field(default_factory=dict, max_length=128)
     port: int = Field(18787, ge=1024, le=65535)
-    max_tokens: int = Field(4096, ge=1, le=65536)
+    max_tokens: int = Field(16384, ge=1, le=65536)
     max_requests: int = Field(64, ge=1, le=512)
 
     @field_validator("models")

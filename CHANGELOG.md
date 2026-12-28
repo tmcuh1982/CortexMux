@@ -4,6 +4,37 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
+- Temporarily raise the server-wide output-token ceiling from 4096 to 16384.
+  The 1024-token default for requests without an explicit `max_tokens` is
+  unchanged, and no per-model ceiling is introduced yet. Because the ceiling
+  is part of each model entry's `binding_id`, clients pinning a binding must
+  re-read the authenticated catalog after deployment; expect a 409 binding
+  mismatch until then. Reverting means restoring 4096 in the server config
+  default and example.
+
+- Fix the Paseo ACP bridge (`tools/paseo_acp.py`) to respect the session cwd
+  and client capabilities: bounded, provenance-labelled startup reads of
+  `AGENTS.md`, its relative document links and the bare `.md`/`.txt` names it
+  quotes through the client's `fs.readTextFile` capability, exact capability
+  and read-error reporting to the model, and recognition of a client-supplied
+  conversation summary after a provider switch. The startup budget now favours
+  whole files (24 files, 20,000 characters per file, 120,000 total, depth 3)
+  to match the large local inference window, and the model can request up to
+  4 further reads per turn with a `[[read: path]]` line, cwd-contained and
+  bounded like the startup files. No shell or file writes are relayed and no
+  project-specific path is hardcoded. `tools/install_paseo_bridge.py` deploys
+  the bridge, backs up the previous copy, applies the
+  `clientCapabilities.fs.readTextFile=true` provider option and reloads the
+  Paseo daemon in one idempotent step.
+
+- Support pinned Studio profiles on oMLX 0.8.7, including Nano 95B oQ3e. Preserve existing 0.8.5 selectors.
+
+- Support opt-in retrieval of a completed structured response after a lost
+  connection. The authenticated request history stays audit-only unless the
+  caller supplies its original random X-CortexMux-Recovery header. No private
+  captures. Memory only, five minutes, at most 64 responses of 256 KiB each.
+  Never log the recovery header or reuse it across requests.
+
 ## [1.4.1] - 2026-12-17
 
 ### Changed

@@ -1,6 +1,6 @@
 # Registre des décisions
 
-[Accueil](README.md) · 88 décisions validées · Mise à jour du 16 décembre 2026
+[Accueil](README.md) · 124 décisions validées · Mise à jour du 25 décembre 2026
 
 Les questions et les options sont synthétisées. Les citations reproduisent les réponses originales. D01 à D21 ont été reprises de l’entretien précédent sans horodatage individuel fiable. D22 est validée le 14 décembre 2026.
 
@@ -206,6 +206,10 @@ Profils avec identifiant, description, connexions, authentification, organisatio
 **Conséquences** — Chaque serveur conserve ses propres identités, clés, budgets et audits. Distinguer une connexion à un serveur indépendant d’un nœud administré par un serveur.
 
 **Décisions liées** — [D06](#d06), [D07](#d07), [D09](#d09), [D11](#d11) · [Critère E12](03-requirements.md#e12)
+
+## Réexamen D13 à D38 du 24 décembre 2026
+
+Le [dossier CM03](07-cm03-identites.md) conserve les 26 choix et précise leur mise en œuvre. Réutiliser les contrôles compatibles de CortexIdentity et CortexPolicy, avec CortexMemory facultatif. Cette orientation ne modifie ni les droits initialement validés ni le décompte des décisions.
 
 ## D13
 
@@ -1400,3 +1404,449 @@ Exiger deux contrôles consécutifs du moteur confirmant l’absence d’infére
 oMLX gère les délais d’inactivité, le déchargement des modèles et la mémoire. Si oMLX conserve un modèle et que la capacité manque, CortexMux maintient les demandes concernées en attente. Aucun déchargement forcé. Une éventuelle commande de déchargement reste à qualifier avant toute décision d’activation.
 
 **Décisions liées** — [D48](#d48), [D72](#d72), [D87](#d87) · [Critère E88](03-requirements.md#e88)
+
+## D89
+
+**Comment réessayer après un refus mémoire explicite avant exécution sans mesure fiable de mémoire disponible ?** — B + D validées le 18 décembre 2026, D sous réserve des capacités d’oMLX.
+
+> oui je valide B + D si oMLX le permet avec les intervalles configurables dans l’administration. On passe à la question suivante.
+
+A proposait un intervalle fixe, B des délais progressifs, C une intervention manuelle et D une réévaluation sur changement d’état avec un contrôle périodique de secours.
+
+Conserver la demande en file jusqu’à son échéance et espacer les tentatives autorisées. Les intervalles sont configurables dans l’administration. La séquence proposée de 10, 30, 60 puis 120 secondes illustre la progression. Si oMLX signale de manière fiable un changement susceptible de libérer de la mémoire, réévaluer la demande plus tôt. Le calendrier reste actif en l’absence de signal exploitable.
+
+Afficher le motif et la prochaine tentative prévue. Respecter les priorités, les échéances et les restrictions de rejeu. Ne jamais relancer automatiquement une inférence commencée ou au résultat incertain.
+
+**Décisions liées** — [D87](#d87), [D88](#d88) · [Critère E89](03-requirements.md#e89)
+
+## D90
+
+**Quel délai appliquer après un nouveau refus mémoire explicite avant exécution lors d’une tentative anticipée ?** — Option C validée le 18 décembre 2026
+
+> oui je valide l’option C. On passe à la question suivante.
+
+A revenait au délai minimal, B conservait le temps restant, C passait au palier suivant et D recommençait le palier courant.
+
+Si un signal fiable d’oMLX déclenche une tentative anticipée et que celle-ci reçoit un nouveau refus mémoire explicite avant exécution, calculer le prochain contrôle à partir de ce refus avec le délai du palier suivant. Un signal sans tentative laisse le calendrier inchangé. Le dernier palier fait ensuite l’objet de [D91](#d91).
+
+**Décision liée** — [D89](#d89) · [Critère E90](03-requirements.md#e90)
+
+## D91
+
+**Que faire après un nouveau refus mémoire explicite avant exécution au dernier palier ?** — Option A validée le 18 décembre 2026
+
+> oui je valide l’option A. On passe à la question suivante.
+
+A maintenait le dernier intervalle, B augmentait encore les délais, C attendait uniquement un signal d’oMLX et D plaçait la demande en erreur avec alerte administrative.
+
+Après chaque nouveau refus admissible au dernier palier, réutiliser le dernier intervalle configuré à compter du refus. Un signal fiable d’oMLX peut toujours avancer la réévaluation. Conserver l’échéance initiale et interdire toute tentative dès qu’elle est atteinte. Les 120 secondes de l’exemple restent configurables.
+
+**Décisions liées** — [D89](#d89), [D90](#d90) · [Critère E91](03-requirements.md#e91)
+
+## D92
+
+**Comment limiter les tentatives anticipées pour une même demande lorsque les signaux oMLX se succèdent ?** — Option B validée le 18 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A proposait une tentative par signal, B le premier intervalle configuré comme délai minimal, C un réglage indépendant et D une seule tentative anticipée par palier.
+
+Après chaque refus mémoire explicite avant exécution, appliquer à la demande un délai minimal égal au premier intervalle configuré. Regrouper les signaux fiables reçus pendant ce délai en une seule réévaluation à son terme. Les signaux successifs ne repoussent ni ce terme ni le contrôle périodique. Sans tentative, le palier reste inchangé.
+
+**Décisions liées** — [D89](#d89), [D90](#d90), [D91](#d91) · [Critère E92](03-requirements.md#e92)
+
+## D93
+
+**Comment départager plusieurs demandes après un même signal oMLX si la mémoire disponible reste inconnue ?** — Option B validée le 18 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A proposait un départ simultané, B des admissions successives par priorité, C la préférence aux besoins mémoire les plus faibles et D une limite configurable de tentatives simultanées.
+
+Présenter d’abord la demande admissible la plus prioritaire. Attendre la confirmation de son admission ou son refus avant de réévaluer les suivantes. Dès que l’admission est confirmée, les règles de parallélisme peuvent autoriser une autre exécution avant la fin de la première. Les demandes sans tentative conservent leur priorité et leur calendrier.
+
+**Décisions liées** — [D79](#d79), [D89](#d89), [D92](#d92) · [Critère E93](03-requirements.md#e93)
+
+## D94
+
+**Si oMLX ne confirme pas séparément l’admission, quand peut-on présenter la demande suivante après un même signal mémoire ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A proposait d’attendre systématiquement la fin. B accepte une preuve fiable de démarrage liée à la tentative.
+
+Réévaluer la file dès qu’oMLX confirme explicitement le démarrage ou qu’un premier fragment SSE de contenu produit par le moteur est vérifié et corrélé à la tentative. Faute de preuve, attendre la réponse finale ou un refus explicite. Une coupure ambiguë laisse le résultat incertain et interdit tout rejeu automatique.
+
+**Conséquences** — Conserver le bail actif. Revérifier les droits, la priorité, la capacité et la qualification du parallélisme avant un autre départ. Une entrée SQLite, HTTP 200, le rôle assistant, une pulsation SSE, un délai ou l’activité globale ne suffisent pas.
+
+**Décisions liées** — [D79](#d79), [D86](#d86), [D93](#d93) · [Critère E94](03-requirements.md#e94)
+
+## D95
+
+**Combien de niveaux de priorité CM04 doit-il distinguer pour départager les demandes admissibles ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A conservait trois rangs. C regroupait cinq catégories en trois rangs. B retient cinq rangs distincts.
+
+| Rang | Usage |
+|---|---|
+| P0 | Urgence expressément autorisée |
+| P1 | Conversation humaine ou développement interactif |
+| P2 | Agent interactif |
+| P3 | Tâche planifiée |
+| P4 | Traitement différé |
+
+**Conséquences** — Conserver les anciens libellés, avec traduction côté serveur définie en [D96](#d96). Appliquer les plafonds administrés par projet, application et agent. Maintenir équité et vieillissement sans interrompre une inférence active. Les seuils et poids restent ouverts.
+
+**Décisions liées** — [D05](#d05), [D17](#d17), [D18](#d18) · [Critère E95](03-requirements.md#e95)
+
+## D96
+
+**Comment traduire les anciennes priorités pour les clients existants ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A appliquait une correspondance fixe. C réservait P1 au nouveau format. B adapte la conversion au profil vérifié par CM03.
+
+| Ancien libellé | Rang avant application des plafonds |
+|---|---|
+| Interactive | P1 pour un usage humain identifié, P2 sinon |
+| Normale | P3 pour une tâche planifiée identifiée, P2 sinon |
+| Arrière-plan | P4 dans tous les cas |
+
+**Conséquences** — Convertir côté serveur sans modification obligatoire des clients. Appliquer les plafonds hérités. Aucune conversion automatique vers P0. Un nom déclaré ou le contenu de la demande ne prouve aucun droit.
+
+**Décisions liées** — [D17](#d17), [D95](#d95) · [Critère E96](03-requirements.md#e96)
+
+## D97
+
+**Comment éviter qu’une demande admissible attende indéfiniment sous charge continue ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A proposait un intervalle commun, B des intervalles par rang et C des départs réservés. L’administration règle séparément les délais P4 → P3, P3 → P2 et P2 → P1. Les exemples de 5, 3 et 1 minutes restent à qualifier.
+
+**Conséquences** — Respecter les plafonds et les contrôles d’admission, sans promotion automatique à P0 ni interruption d’une inférence. Afficher dans CM09 le rang initial, le rang effectif et le temps d’attente. La promotion seule ne garantit pas la progression au plafond.
+
+**Décisions liées** — [D05](#d05), [D17](#d17), [D95](#d95), [D96](#d96) · [Critère E97](03-requirements.md#e97)
+
+## D98
+
+**Comment faire progresser une demande au plafond de priorité si des demandes plus prioritaires arrivent en continu ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A limitait l’ancienneté aux égalités de rang. C réservait un départ périodique. B réserve le prochain départ admissible hors P0 à la plus ancienne demande ayant atteint le seuil d’attente au plafond. L’administration règle ce seuil. Dix minutes reste un exemple.
+
+**Conséquences** — Afficher la protection dans CM09. Préserver le rang, les droits, les garanties entre projets et les contrôles de capacité. Ne pas interrompre une inférence. Une urgence P0 ou un blocage mémoire peut retarder le départ. Voir [D99](#d99) pour le décompte.
+
+**Décisions liées** — [D17](#d17), [D88](#d88), [D93](#d93), [D97](#d97) · [Critère E98](03-requirements.md#e98)
+
+## D99
+
+**Le temps passé au plafond en attente de mémoire oMLX doit-il compter pour la protection D98 ?** — Option A validée le 24 décembre 2026
+
+> oui je valide l’option A. On passe à la question suivante.
+
+A inclut toute l’attente mémoire au plafond. B suspendait le compteur et C limitait le crédit. Sur dix minutes au plafond dont huit en attente mémoire, les dix minutes comptent. Cet exemple ne fixe aucun seuil.
+
+**Conséquences** — La protection peut s’activer pendant le blocage. Les autres demandes admissibles continuent à passer. Respecter les délais de nouvelle tentative et vérifier la capacité et les droits avant tout départ.
+
+**Décisions liées** — [D89](#d89), [D92](#d92), [D98](#d98) · [Critère E99](03-requirements.md#e99)
+
+## D100
+
+**À priorité égale, quelle mesure de consommation récente privilégier pour répartir la capacité du Studio entre projets ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A comptait les requêtes et C pondérait les tokens. B retient le temps réel d’occupation du moteur attribuable à chaque projet, hors file et attente mémoire avant exécution. À poids et conditions égaux, favoriser le projet ayant le moins mobilisé le moteur.
+
+**Conséquences** — Préserver les poids, les garanties minimales et les départs protégés. La période de mesure est précisée en [D101](#d101). Le partage des durées simultanées suit [D102](#d102).
+
+**Décisions liées** — [D17](#d17), [D79](#d79), [D98](#d98), [D99](#d99) · [Critère E100](03-requirements.md#e100)
+
+## D101
+
+**Sur quelle période comparer le temps moteur consommé par les projets ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A fixait la période à cinq minutes. C réduisait progressivement le poids des secondes anciennes. B retient une fenêtre glissante configurable dans l’administration, commune aux projets qui partagent le même moteur. La valeur initiale de 15 minutes reste à qualifier sur le Studio.
+
+**Conséquences** — Comparer les projets au même instant en comptant uniquement la portion de chaque exécution comprise dans la fenêtre. L’affichage des parts par projet dans CM09 reste une suggestion.
+
+**Décisions liées** — [D17](#d17), [D100](#d100) · [Critère E101](03-requirements.md#e101)
+
+## D102
+
+**Comment répartir le temps d’un même moteur entre les projets lors d’exécutions simultanées qualifiées selon D79 ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A comptait chaque durée intégralement. C utilisait la charge individuelle mesurée. B partage chaque intervalle à parts égales entre les inférences actives sur le moteur, puis additionne les parts par projet.
+
+**Conséquences** — Une seconde occupée représente au total une seconde attribuée. Cette estimation conserve le fonctionnement séquentiel par défaut. Une évolution vers C nécessiterait une nouvelle décision.
+
+**Décisions liées** — [D79](#d79), [D100](#d100), [D101](#d101) · [Critère E102](03-requirements.md#e102)
+
+## D103
+
+**À priorité égale, quand favoriser une demande dont le modèle est déjà chargé ?** — Option B validée le 24 décembre 2026
+
+> oui je valide l’option B. On passe à la question suivante.
+
+A exigeait une égalité stricte de consommation. C privilégiait les lots même en cas d’écart important. B autorise une préférence pour le modèle chargé dans une marge configurable sur la consommation pondérée. Au-delà, suivre l’ordre d’équité. Voir [D105](#d105) pour les premiers essais.
+
+**Conséquences** — Préserver les urgences, les garanties minimales, les départs protégés et les limites de lot. Sans information fiable sur le modèle chargé, conserver l’ordre d’équité. La formule est précisée en [D104](#d104).
+
+**Décisions liées** — [D05](#d05), [D98](#d98), [D100](#d100) · [Critère E103](03-requirements.md#e103)
+
+## D104
+
+**Comment calculer la marge de tolérance ?** — Option B validée le 25 décembre 2026
+
+> je valide B à la question
+
+A appliquait un pourcentage sans plafond. C accordait une durée fixe même aux projets sans consommation. B retient un pourcentage plafonné. L’administration permet de régler séparément le pourcentage et le plafond en secondes pondérées.
+
+**Conséquences** — Pour la consommation pondérée R du projet qui passerait en premier selon l’équité, la marge vaut `min(R × pourcentage / 100, plafond)`. Si R vaut zéro, seule une égalité est admise. Les garanties de D103 restent prioritaires. Les valeurs de 15 % et 30 s restent à qualifier.
+
+**Décisions liées** — [D103](#d103) · [Critère E104](03-requirements.md#e104)
+
+## D105
+
+**Quels réglages tester en premier pour la marge plafonnée ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+Pour les premiers essais sur le Mac Studio, retenir 15 % avec un plafond de 30 secondes pondérées. A proposait 10 % et 15 s, C proposait 20 % et 45 s.
+
+**Conséquences** — Comparer les temps d’attente par projet et les changements de modèle à charge identique avant de fixer les valeurs par défaut. Les deux paramètres restent modifiables dans l’administration.
+
+**Décisions liées** — [D104](#d104) · [Critère E105](03-requirements.md#e105)
+
+## D106
+
+**À quel niveau régler la marge dans l’administration ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+Le serveur définit un pourcentage et un plafond communs. L’administration permet une dérogation facultative par ressource physique. A imposait les mêmes valeurs partout. C exigeait un réglage pour chaque ressource.
+
+**Conséquences** — Sans dérogation, la ressource suit les réglages du serveur. Tous les projets en concurrence sur une même ressource suivent les mêmes paramètres et conservent les garanties de D103. [D107](#d107) précise la portée de chaque dérogation.
+
+**Décisions liées** — [D104](#d104), [D105](#d105) · [Critère E106](03-requirements.md#e106)
+
+## D107
+
+**Une ressource peut-elle déroger à un seul des deux paramètres de la marge ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A imposait de fixer les deux valeurs ensemble. B permet de personnaliser indépendamment le pourcentage et le plafond. Chaque paramètre sans dérogation suit la valeur globale du serveur.
+
+**Conséquences** — L’administration affiche pour chaque paramètre sa valeur effective et son origine, globale ou propre à la ressource. Retirer une dérogation rétablit la valeur globale courante du seul paramètre concerné.
+
+**Décisions liées** — [D106](#d106) · [Critère E107](03-requirements.md#e107)
+
+## D108
+
+**Quand appliquer une modification de la marge de tolérance ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A conservait pour chaque demande les réglages de son arrivée. Avec B, dès la prochaine admission, CM04 applique les réglages effectifs de la ressource à toutes les demandes en attente, quelle que soit leur date d’arrivée.
+
+**Conséquences** — Une modification globale ou locale ne réinitialise pas l’ancienneté des demandes et n’interrompt aucune inférence en cours. Les garanties de D103 restent prioritaires.
+
+**Décisions liées** — [D103](#d103), [D107](#d107) · [Critère E108](03-requirements.md#e108)
+
+## D109
+
+**Comment limiter un lot de demandes successives favorisées parce que leur modèle est déjà chargé ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A limitait uniquement le nombre de demandes et C uniquement le temps moteur cumulé. B combine ces deux seuils configurables dans l’administration. Dès que l’un des deux est atteint, CM04 suspend la préférence à la prochaine sélection.
+
+**Conséquences** — L’inférence en cours se termine normalement. L’ordre d’équité peut désigner le même modèle. [D110](#d110) fixe les seuils des premiers essais.
+
+**Décisions liées** — [D100](#d100), [D103](#d103) · [Critère E109](03-requirements.md#e109)
+
+## D110
+
+**Quels seuils de lot tester en premier sur le Mac Studio ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+Retenir 5 demandes consécutives favorisées pour le même modèle ou 120 secondes de temps moteur cumulé, au premier seuil atteint. A proposait 3 demandes ou 60 s et C proposait 10 demandes ou 180 s.
+
+**Conséquences** — Les deux seuils restent configurables dans l’administration. Comparer les temps d’attente par projet et les changements de modèle avant de fixer les valeurs de production.
+
+**Décisions liées** — [D109](#d109) · [Critère E110](03-requirements.md#e110)
+
+## D111
+
+**Après la fin d’un lot, quand réautoriser la préférence pour le modèle chargé ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A autorisait la reprise après une seule admission selon l’ordre d’équité. Avec B, dès qu’un seuil de D109 est atteint, la préférence reste suspendue jusqu’à l’admission de l’une des demandes écartées par cette préférence pendant le lot. Si aucune ne reste admissible, une seule sélection sans préférence suffit.
+
+**Conséquences** — L’ordre d’équité continue de respecter les priorités et les départs protégés. Aucun changement de modèle n’est imposé. La préférence redevient possible à la sélection suivante, sous réserve de D103. [D112](#d112) définit les demandes écartées.
+
+**Décisions liées** — [D103](#d103), [D109](#d109) · [Critère E111](03-requirements.md#e111)
+
+## D112
+
+**À chaque admission favorisant le modèle chargé, quelles demandes compter comme écartées pour D111 ?** — Option A validée le 25 décembre 2026
+
+> Je valide l’option A. On passe à la question suivante.
+
+Pour chaque admission, retenir uniquement la demande qui aurait obtenu la place selon l’ordre d’équité sans préférence. B aurait retenu toutes les demandes dépassées. Si la préférence ne change pas le choix, aucune demande n’est écartée.
+
+**Conséquences** — Si C passe devant A et B classées dans cet ordre, seule A est écartée à cette sélection. B peut aussi être retenue si elle perd elle-même une autre admission pendant le lot.
+
+**Décisions liées** — [D103](#d103), [D111](#d111) · [Critère E112](03-requirements.md#e112)
+
+## D113
+
+**Faut-il limiter les reports d’une même demande pendant un lot ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A conservait uniquement les limites collectives. B ajoute un plafond configurable par demande et par lot. Chaque fois que la préférence écarte une demande au sens de D112, cette demande cumule un report.
+
+**Conséquences** — Une fois le plafond atteint, la préférence ne peut plus écarter cette demande lorsqu’elle revient en tête pendant le même lot. Les urgences, les départs protégés et les limites collectives restent applicables. [D114](#d114) fixe la valeur à tester.
+
+**Décisions liées** — [D109](#d109), [D112](#d112) · [Critère E113](03-requirements.md#e113)
+
+## D114
+
+**Quel plafond de reports par demande et par lot tester en premier sur le Mac Studio ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+Retenir deux reports par demande et par lot pour les premiers essais. A proposait un report et C en proposait trois. Après deux reports, la préférence pour le modèle chargé ne peut plus écarter cette demande lorsqu’elle revient en tête dans le même lot.
+
+**Conséquences** — Ce plafond reste configurable dans l’administration. Le tester avec les limites collectives de D110 avant de fixer les valeurs de production.
+
+**Décisions liées** — [D110](#d110), [D113](#d113) · [Critère E114](03-requirements.md#e114)
+
+## D115
+
+**Les trois limites de lot doivent-elles pouvoir varier selon la ressource physique ?** — Option B validée le 25 décembre 2026
+
+> ok pour b
+
+A imposait les trois valeurs du serveur à toutes les ressources. B permet à chaque ressource physique de déroger séparément au nombre de demandes consécutives, au temps moteur cumulé et au plafond de reports par demande et par lot.
+
+**Conséquences** — Chaque limite sans dérogation suit la valeur globale du serveur. Tous les projets en concurrence sur une même ressource partagent les mêmes limites. [D116](#d116) précise la prise d’effet en cours de lot.
+
+**Décisions liées** — [D107](#d107), [D109](#d109), [D113](#d113) · [Critère E115](03-requirements.md#e115)
+
+## D116
+
+**Quand appliquer une modification des limites à un lot en cours ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A conservait les anciennes limites jusqu’au lot suivant. B applique les trois limites effectives dès la prochaine admission, sans remettre à zéro le nombre de demandes, le temps moteur cumulé ni les reports individuels.
+
+**Conséquences** — Une modification ne coupe aucune inférence en cours. Un seuil collectif atteint ou dépassé suspend la préférence selon D109. Le plafond de reports protège uniquement la demande concernée selon D113. Relever une limite ne lève pas une suspension déjà engagée selon D111.
+
+**Décisions liées** — [D111](#d111), [D113](#d113), [D115](#d115) · [Critère E116](03-requirements.md#e116)
+
+## D117
+
+**Faut-il prévoir une réserve de mémoire pour macOS et les autres services avant une inférence parallèle sur le Mac Studio ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A conservait les contrôles existants. B ajoute une réserve configurable dans l’administration. Avant un départ en parallèle, CortexMux vérifie que la mémoire disponible estimée après le lancement reste au moins égale à cette réserve.
+
+**Conséquences** — Si la réserve est insuffisante ou si les mesures ne permettent pas de la vérifier, conserver une exécution séquentielle sans interrompre le travail actif. Ce contrôle complète la qualification et les contrôles de capacité. oMLX conserve la gestion mémoire des modèles. [D118](#d118) définit le calcul du seuil.
+
+**Décisions liées** — [D79](#d79), [D80](#d80), [D88](#d88) · [Critère E117](03-requirements.md#e117)
+
+## D118
+
+**Comment calculer la réserve de mémoire du Mac Studio ?** — Option C validée le 25 décembre 2026
+
+> Je valide l’option C. On passe à la question suivante. possible que 8 soit un paramètre
+
+A proposait une quantité fixe et B un pourcentage seul. C retient la plus grande des deux valeurs. L’administration permet de modifier indépendamment le plancher en Gio et le pourcentage de mémoire unifiée totale.
+
+**Conséquences** — La réserve en Gio vaut `max(plancher en Gio, mémoire totale en Gio × pourcentage / 100)`. [D119](#d119) fixe les réglages des premiers essais.
+
+**Décisions liées** — [D117](#d117) · [Critère E118](03-requirements.md#e118)
+
+## D119
+
+**Quels réglages de réserve tester en premier sur le Mac Studio ?** — Option B validée le 25 décembre 2026
+
+À 10 % de la mémoire unifiée totale, retenir un plancher de 8 Gio pour les essais. A et C proposaient respectivement 4 et 12 Gio. Les deux paramètres restent configurables indépendamment.
+
+**Conséquences** — Sur le Studio de 64 Gio, la réserve CortexMux vaut 8 Gio. Cette décision ne modifie aucun réglage d’oMLX et ne qualifie aucune combinaison pour le parallélisme.
+
+**Décisions liées** — [D118](#d118) · [Critère E119](03-requirements.md#e119)
+
+## D120
+
+**Comment coordonner la réserve CortexMux avec les protections mémoire d’oMLX ?** — Option B validée le 25 décembre 2026
+
+> ok pour B
+
+A laissait oMLX contrôler seul son plafond à réception. Avec B, avant un départ parallèle impliquant oMLX, CortexMux vérifie à la fois la réserve système de D117 et le respect du plafond effectif du moteur par la charge prévue. Les réserves ne s’additionnent pas.
+
+**Conséquences** — Si une contrainte échoue ou ne peut pas être vérifiée de façon fiable, conserver le mode séquentiel. Les qualifications, les limites de concurrence et les protections internes d’oMLX restent applicables. Le [relevé du Studio](06-inference-partagee.md#relevé-omlx-du-25-décembre-2026) ne fournit pas un plafond instantané.
+
+**Décisions liées** — [D79](#d79), [D88](#d88), [D117](#d117) · [Critère E120](03-requirements.md#e120)
+
+## D121
+
+**Quand actualiser les mesures mémoire d’oMLX avant un départ parallèle ?** — Option B validée le 25 décembre 2026
+
+> Je valide l’option B. On passe à la question suivante.
+
+A prévoyait une interrogation systématique. B permet de réutiliser une mesure fiable pendant une durée maximale configurable. Invalider la mesure dès l’expiration du délai ou dès qu’un changement connu affecte la mémoire, notamment un chargement ou déchargement de modèle, une admission ou un refus mémoire.
+
+**Conséquences** — Obtenir une nouvelle mesure avant toute décision de parallélisme qui en dépend. Une réponse récente ne prouve pas à elle seule que la mesure est récente. Si sa fraîcheur reste incertaine, conserver le mode séquentiel. [D122](#d122) fixe la durée à tester.
+
+**Décisions liées** — [D120](#d120) · [Critère E121](03-requirements.md#e121)
+
+## D122
+
+**Quelle durée maximale de validité des mesures mémoire d’oMLX tester en premier sur le Mac Studio ?** — Option B validée le 25 décembre 2026
+
+> ok pour B
+
+Retenir une seconde pour les premiers essais. A proposait 250 ms et C proposait deux secondes. La durée reste configurable dans l’administration. Une mesure expire dès que son âge atteint une seconde, sauf invalidation antérieure selon D121.
+
+**Conséquences** — Cette durée limite la réutilisation des mesures. La cadence réelle de mise à jour par oMLX reste à qualifier avant de fixer la valeur de production.
+
+**Décisions liées** — [D120](#d120), [D121](#d121) · [Critère E122](03-requirements.md#e122)
+
+## D123
+
+**Quand demander une nouvelle mesure à oMLX après expiration ou invalidation ?** — Option A validée le 25 décembre 2026
+
+> Je valide l’option A. On passe à la question suivante.
+
+CM04 attend qu’une décision de parallélisme exige une mesure valide avant de consulter oMLX. B aurait anticipé la lecture dès l’invalidation en présence d’une demande potentiellement admissible.
+
+**Conséquences** — L’expiration seule ne déclenche aucune interrogation. Si les autres contrôles excluent déjà le parallélisme, aucune lecture supplémentaire n’est nécessaire pour cette décision. Conserver le mode séquentiel si la fraîcheur reste incertaine.
+
+**Décisions liées** — [D120](#d120), [D121](#d121), [D122](#d122) · [Critère E123](03-requirements.md#e123)
+
+## D124
+
+**Quel périmètre retenir pour la prochaine étape de développement ?** — Option A validée le 25 décembre 2026
+
+> oui on commence comme A
+
+Commencer CM03 en environnement isolé avec deux clients simulés, le refus des accès croisés et la révocation. Traiter les arbitrages au fil des lots. Poursuivre la qualification CM01–02 avant l’intégration de CM04. Aucun déploiement ni changement sur le Studio.
+
+**Suivi** — [Critères CM03](07-cm03-identites.md#critères-de-sortie-cm03) · [Bilan](bilan-1.5.md)

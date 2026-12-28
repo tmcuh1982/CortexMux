@@ -1,6 +1,6 @@
 # Exigences et critères d’acceptation
 
-[Accueil](README.md) · 16 décembre 2026
+[Accueil](README.md) · 25 décembre 2026
 
 Ces contrôles sont à prévoir. Ils n’ont pas été exécutés dans le cadre de l’étude. Les scénarios doivent d’abord utiliser des identités et des secrets fictifs, avec des fournisseurs simulés.
 
@@ -75,6 +75,10 @@ Une surcharge locale ne contourne pas une restriction centrale. Le diagnostic ex
 [D12](01-decisions.md#d12) · **Registre de serveurs configurable**
 
 Deux profils utilisant le même alias conservent leurs authentifications, catalogues et décisions séparés.
+
+## Vérifications transversales CM03
+
+Les [scénarios A à G](07-cm03-identites.md#critères-de-sortie-cm03) complètent E13 à E38 pour les installations minimales, l’isolation des sessions, la révocation en file et en flux, la mémoire facultative et la conformité de livraison. Tester les refus avant tout pilote avec des données personnelles.
 
 ## E13
 
@@ -639,6 +643,280 @@ Simuler un routage local normal, un maintien en local pour budget insuffisant, u
 - Simuler un moteur inactif qui conserve un modèle et signale une mémoire insuffisante. Même après deux confirmations d’inactivité, vérifier que les demandes concernées restent en file sans commande de déchargement ni redémarrage.
 - Rendre la capacité suffisante sans décharger le modèle. Vérifier la réadmission des demandes encore admissibles sans doublon et l’absence de départ des demandes expirées.
 - Distinguer un refus mémoire explicite avant exécution d’une interruption au résultat incertain. Vérifier qu’aucun rejeu automatique de cette dernière ne se produit.
+
+## E89
+
+[D89](01-decisions.md#d89) · **Réévaluation progressive après refus mémoire**
+
+- Avec une horloge simulée et sans signal oMLX, vérifier les intervalles successifs, puis changer leur configuration dans l’administration et contrôler la nouvelle séquence. Vérifier le motif et l’heure affichés.
+- Simuler un changement fiable avant le délai, puis au même instant que le contrôle périodique. Vérifier une seule admission possible, dans le respect des priorités. Couper les signaux et vérifier que le calendrier prend le relais.
+- Vérifier qu’aucun déclencheur ne relance une demande expirée, déjà commencée ou au résultat incertain.
+
+## E90
+
+[D90](01-decisions.md#d90) · **Progression après une tentative anticipée**
+
+- Simuler deux paliers successifs de 60 et 120 secondes. À 20 secondes, déclencher une tentative anticipée avec refus mémoire immédiat avant exécution. Sans autre signal et avec une échéance suffisamment lointaine, vérifier que le contrôle prévu à 60 secondes est annulé et que le suivant a lieu à 140 secondes.
+- Rejouer le scénario avec un signal sans tentative. Vérifier que le contrôle reste fixé à 60 secondes et que le palier ne change pas.
+
+## E91
+
+[D91](01-decisions.md#d91) · **Maintien du dernier intervalle**
+
+- Simuler un dernier intervalle de 120 secondes et une échéance à 300 secondes. Après un refus mémoire explicite avant exécution à zéro, puis à chaque contrôle, vérifier les tentatives à 120 et 240 secondes et l’expiration à 300 secondes sans tentative à 360 secondes.
+- Avec un dernier intervalle de 45 secondes, simuler un nouveau refus anticipé à 20 secondes. Sans autre signal, vérifier le prochain contrôle à 65 secondes. Fixer l’échéance à 110 secondes et vérifier qu’aucune tentative ne part à cet instant, même en présence d’un signal fiable.
+
+## E92
+
+[D92](01-decisions.md#d92) · **Regroupement des signaux par demande**
+
+- Avec un premier intervalle de 10 secondes et un contrôle prévu à 60 secondes, simuler un refus à zéro et des signaux fiables à 1, 2, 4 et 5 secondes. Vérifier une seule réévaluation à 10 secondes. Sans tentative, conserver le palier et le contrôle à 60 secondes.
+- Faire coïncider le contrôle périodique et la fin du délai minimal. Vérifier une seule réévaluation. Répéter avec une échéance à cet instant et vérifier qu’aucune tentative ne part.
+- Configurer le premier intervalle à 15 secondes et vérifier que le délai minimal suit ce réglage sans option supplémentaire.
+
+## E93
+
+[D93](01-decisions.md#d93) · **Admissions successives sur un même signal**
+
+- Simuler quatre demandes admissibles de priorités distinctes sans mesure fiable de mémoire. Sur un même signal, vérifier que seule la plus prioritaire part avant la réponse d’admission.
+- Confirmer son admission sans terminer l’inférence. Vérifier que la suivante peut partir si le parallélisme est autorisé et attend sinon.
+- Simuler un refus mémoire explicite avant exécution. Vérifier la réévaluation des autres demandes et la conservation des priorités, paliers et dates de contrôle de celles qui restent sans tentative.
+
+## E94
+
+[D94](01-decisions.md#d94) · **Preuve de démarrage liée à la tentative**
+
+- Simuler séparément un accusé explicite et un premier fragment de contenu vérifié. Chaque cas déclenche une réévaluation unique, même si d’autres fragments suivent. Vérifier que le bail reste actif.
+- Refuser comme preuves le seul HTTP 200, le rôle assistant, une pulsation, un fragment vide, un modèle incorrect, une ancienne tentative et une activité globale. Sans preuve, attendre la fin ou un refus explicite.
+- Après preuve valide, empêcher un second départ si les droits ont changé, si les ressources manquent ou si la combinaison n’est pas qualifiée. Vérifier le départ possible dans le cas autorisé.
+- Couper la connexion sans confirmation finale. Conserver l’incertitude sans rejeu et vérifier l’absence de contenu dans l’audit.
+
+## E95
+
+[D95](01-decisions.md#d95) · **Cinq priorités distinctes**
+
+- À droits suffisants, ancienneté et conditions égales, soumettre P4 à P0 en ordre inverse de priorité. Vérifier les départs P0, P1, P2, P3 puis P4 sans préemption.
+- Vérifier qu’un agent sans droit d’urgence ne bénéficie jamais de P0, même après une longue attente. Contrôler les plafonds hérités et les deux priorités affichées dans CM09.
+- Sous charge continue avec capacité disponible, vérifier la progression de P4 entre projets et la compatibilité des trois anciens libellés selon [D96](01-decisions.md#d96).
+
+## E96
+
+[D96](01-decisions.md#d96) · **Compatibilité des priorités**
+
+- Avec des profils autorisés et sans plafond restrictif, vérifier les cinq cas du tableau D96. Pour un usage indéterminé, vérifier P2 en interactive et normale, P4 en arrière-plan.
+- Simuler un agent déclarant un nom humain et un client sollicitant une urgence dans son texte. Vérifier que ces déclarations ne changent aucun rang.
+- Limiter un profil humain à P2 et vérifier que la demande interactive reste plafonnée à P2. Vérifier le refus d’un client non autorisé et l’absence de conversion vers P0.
+
+## E97
+
+[D97](01-decisions.md#d97) · **Délais de promotion indépendants**
+
+- Avec une horloge simulée et trois délais distincts, vérifier le rang juste avant et à chaque seuil successif depuis P4. Modifier un seul délai et vérifier que les deux autres intervalles restent inchangés.
+- Vérifier l’arrêt à P2 pour un profil plafonné à P2 et à P1 pour un profil autorisé à demander P0 sans urgence explicite.
+- Vérifier dans CM09 la conservation du rang initial, les changements du rang effectif et l’attente totale. Contrôler qu’une promotion ne préempte aucun travail et ne contourne aucun blocage mémoire.
+
+## E98
+
+[D98](01-decisions.md#d98) · **Départ protégé au plafond**
+
+- Simuler un flux continu P1 et une demande plafonnée à P2. Vérifier juste avant le seuil puis au seuil que CM09 indique l’activation de la protection sans changement de rang ni préemption.
+- Présenter deux demandes protégées admissibles et une urgence P0 autorisée. Vérifier le départ de P0, puis celui de la plus ancienne protégée avant les P1 ordinaires.
+- Bloquer la plus ancienne en mémoire. Vérifier que les autres demandes admissibles avancent, sans tentative anticipée hors des règles D89 à D92. Revérifier les droits au départ.
+
+## E99
+
+[D99](01-decisions.md#d99) · **Attente mémoire au plafond**
+
+- Simuler un seuil de dix minutes, deux minutes admissibles au plafond puis huit minutes bloquées en mémoire. Vérifier que la protection s’active à dix minutes sans transmission et que les autres demandes admissibles avancent.
+- Prolonger le blocage au-delà du seuil. Vérifier le respect du calendrier D89 à D92 puis, une fois la demande admissible, son passage selon D98 sans double décompte ni rejeu incertain.
+
+## E100
+
+[D100](01-decisions.md#d100) · **Équité selon le temps moteur**
+
+- Simuler trois projets à priorité et poids égaux, sans départ protégé ni garantie à servir. Pour 20, 3 et 8 requêtes ayant occupé le moteur respectivement 120, 480 et 90 secondes sur la période observée, favoriser le troisième projet.
+- Faire varier uniquement les volumes de tokens et vérifier que le choix reste identique. Ajouter une attente mémoire avant exécution et vérifier que le temps moteur reste inchangé tandis que le compteur D99 progresse au plafond.
+- Vérifier qu’une demande protégée admissible conserve son droit de passage D98 même si son projet a consommé davantage.
+
+## E101
+
+[D101](01-decisions.md#d101) · **Fenêtre glissante commune par moteur**
+
+- À midi avec une fenêtre de 15 minutes, compter 60 secondes pour une exécution de 11 h 44 à 11 h 46 et 30 secondes pour une autre commencée à 11 h 59 min 30 s encore active. À 12 h 01, la première ne contribue plus.
+- Rejouer le calcul à midi avec une fenêtre réglée à 20 minutes dans l’administration. Vérifier 120 et 30 secondes pour les deux projets, sans inclure les attentes en file ou en mémoire.
+
+## E102
+
+[D102](01-decisions.md#d102) · **Partage égal par inférence active**
+
+- Simuler deux inférences de projets distincts sur le même moteur pendant 60 secondes simultanées. Vérifier 30 secondes par projet.
+- Faire tourner A seul pendant 20 secondes puis A et B ensemble pendant 40 secondes. Vérifier 40 secondes pour A et 20 pour B.
+- Sur 60 secondes communes, attribuer deux inférences à A et une à B. Vérifier 40 secondes pour A et 20 pour B. Une demande en file ne reçoit aucune part et ne change pas le diviseur.
+
+## E103
+
+[D103](01-decisions.md#d103) · **Tolérance pour un modèle chargé**
+
+- À priorité et poids égaux, simuler deux projets ayant consommé 100 et 110 secondes. Seul le modèle du second est confirmé chargé. Vérifier la préférence pour le second si la marge couvre cet écart et le retour au premier si elle est réduite sous cet écart.
+- Retirer la confirmation de présence en mémoire tout en conservant le dernier succès du second. Vérifier le retour à l’ordre d’équité.
+- Vérifier que la préférence ne contourne ni la limite de lot, ni les urgences, ni les garanties minimales, ni un départ protégé admissible.
+
+## E104
+
+[D104](01-decisions.md#d104) · **Pourcentage plafonné**
+
+- Avec les réglages d’essai de 15 % et 30 s, vérifier des marges de 0, 3, 15 et 30 s pour des références de 0, 20, 100 et 600 s pondérées.
+- À 600 s, admettre la préférence à 630 s et la refuser à 631 s. À référence nulle, refuser tout écart positif. Rejouer les protections E103.
+- À 100 s, ramener le pourcentage à 10 % dans l’administration et vérifier une marge de 10 s. Abaisser ensuite le plafond à 8 s et vérifier une marge de 8 s.
+
+## E105
+
+[D105](01-decisions.md#d105) · **Premiers essais sur le Mac Studio**
+
+- Vérifier les réglages de départ de 15 % et 30 s pondérées et rejouer E103 et E104.
+- Rejouer la même charge avec le même état initial, avec puis sans préférence pour un modèle chargé. Comparer les temps d’attente par projet et le nombre de changements de modèle. Documenter les écarts avant de proposer des valeurs de production.
+
+## E106
+
+[D106](01-decisions.md#d106) · **Dérogation par ressource physique**
+
+- Simuler deux ressources avec les réglages communs de 15 % et 30 s. Pour une référence de 100 s pondérées, vérifier une marge de 15 s sur chacune.
+- Régler uniquement la première à 10 % et 20 s. À référence identique, vérifier une marge de 10 s pour tous ses projets et de 15 s sur la seconde. Rejouer les protections E103.
+- Supprimer la dérogation et vérifier que la première ressource reprend les réglages du serveur.
+
+## E107
+
+[D107](01-decisions.md#d107) · **Héritage indépendant du pourcentage et du plafond**
+
+- Partir de 15 % et 30 s sur le serveur. Régler uniquement le plafond de la première ressource à 20 s et uniquement le pourcentage de la seconde à 10 %.
+- Passer les valeurs globales à 12 % et 25 s. Après prise d’effet, vérifier que l’administration affiche 12 % hérités et 20 s propres à la première ressource, puis 10 % propres à la seconde et 25 s héritées.
+- Pour des références de 100 et 300 s pondérées, vérifier des marges respectives de 12 et 20 s sur la première ressource, de 10 et 25 s sur la seconde.
+- Sur la première ressource, fixer aussi le pourcentage à 8 %, puis supprimer uniquement la dérogation de plafond. Vérifier que le pourcentage reste à 8 % et que le plafond repasse à 25 s héritées.
+
+## E108
+
+[D108](01-decisions.md#d108) · **Prise d’effet dès la prochaine admission**
+
+- Pendant une inférence d’un troisième projet, mettre en attente deux projets de même rang et de même poids, sans départ protégé ni limite de lot atteinte. À la prochaine sélection, leurs consommations pondérées valent 100 et 110 s. Seul le modèle du second est confirmé chargé.
+- À horloge simulée et charge identiques, vérifier que le second passe avec 15 % et 30 s. Rejouer en abaissant le pourcentage global hérité à 5 % après les deux arrivées. Dès la prochaine admission, le premier doit passer car l’écart de 10 s dépasse la marge de 5 s.
+- Rejouer avec 15 % et une dérogation locale abaissant le plafond à 5 s après les arrivées. Vérifier le même résultat. Dans les deux variantes, contrôler que l’inférence initiale se termine normalement et que le temps d’attente inclut toute la période précédant la modification.
+
+## E109
+
+[D109](01-decisions.md#d109) · **Premier seuil atteint dans un lot**
+
+- Simuler des seuils de 5 demandes et 120 s de temps moteur. À conditions de D103 satisfaites, vérifier que la préférence reste possible après 4 demandes totalisant 119 s.
+- Dans deux essais indépendants, vérifier le retour à l’ordre d’équité après 5 demandes totalisant 60 s puis après 3 demandes totalisant exactement 120 s.
+- Faire passer le cumul de 110 à 130 s pendant la troisième inférence. Vérifier qu’elle se termine normalement et que la sélection suivante respecte l’ordre d’équité, y compris si celui-ci désigne le même modèle.
+
+## E110
+
+[D110](01-decisions.md#d110) · **Seuils des premiers essais sur le Mac Studio**
+
+- Vérifier les réglages de départ de 5 demandes et 120 s, puis rejouer les cas limites de E109.
+- À charge et état initial identiques, comparer ces réglages à une exécution sans préférence pour le modèle chargé. Relever les temps d’attente par projet, les changements de modèle et le seuil qui a mis fin à chaque lot limité par D109.
+
+## E111
+
+[D111](01-decisions.md#d111) · **Reprise de la préférence après un lot**
+
+- Après chaque type de seuil de D109, simuler deux demandes écartées encore admissibles. Faire passer une urgence distincte. Vérifier que la préférence reste suspendue malgré cette première admission.
+- Admettre ensuite une des deux demandes écartées selon l’ordre d’équité. Vérifier que la préférence redevient possible dès la sélection suivante sous les conditions de D103, même si la seconde demande attend encore.
+- Rejouer en annulant toutes les demandes écartées avant la première sélection sans préférence. Vérifier qu’une seule sélection équitable suffit, même si elle retient le modèle déjà chargé.
+
+## E112
+
+[D112](01-decisions.md#d112) · **Identification de la demande écartée**
+
+- Avec un ordre d’équité A, B, C, faire passer C grâce à la préférence. Vérifier que seule A est retenue pour D111. Si C était déjà première, vérifier qu’aucune demande n’est ajoutée.
+- Si seule A a perdu une admission pendant le lot, faire passer B après le seuil grâce à un départ protégé. Tant que A reste admissible, vérifier que la préférence reste suspendue jusqu’à son admission.
+- Dans une autre simulation, faire perdre à B une admission distincte alors qu’elle est première pendant le même lot. Vérifier que A et B sont retenues et que l’admission de l’une des deux après le seuil satisfait D111.
+
+## E113
+
+[D113](01-decisions.md#d113) · **Plafond individuel de reports par lot**
+
+- Simuler un plafond de deux reports, sous les limites collectives de D109. Faire écarter A deux fois selon D112. Vérifier que B, simplement dépassée, conserve un compteur nul.
+- Lorsque A revient en tête dans le même lot, vérifier que le modèle chargé ne peut plus lui prendre sa place, même dans la marge de D104. Rejouer avec un plafond de un et vérifier la protection dès le premier report.
+- Vérifier qu’une urgence ou un départ protégé peut toujours passer avant A sans augmenter son compteur. Vérifier que les compteurs repartent de zéro au lot suivant.
+
+## E114
+
+[D114](01-decisions.md#d114) · **Deux reports par demande et par lot en essai**
+
+- Vérifier les réglages de départ de deux reports, cinq demandes et 120 s de temps moteur cumulé. Rejouer E113 et vérifier que le troisième report est refusé même si les deux limites collectives restent éloignées.
+- À charge et état initial identiques, comparer les plafonds de un, deux et trois reports en conservant les autres réglages. Relever les temps d’attente par projet et les changements de modèle.
+
+## E115
+
+[D115](01-decisions.md#d115) · **Dérogations indépendantes aux limites de lot**
+
+- Partir de 5 demandes, 120 s et 2 reports sur le serveur. Régler la durée à 90 s sur la ressource A, puis le nombre de demandes à 4 et les reports à 1 sur B. Conserver C sans dérogation.
+- Modifier les limites globales à 6 demandes, 150 s et 3 reports. Sur de nouveaux lots, vérifier pour tous les projets les limites de 6 demandes, 90 s et 3 reports sur A, de 4 demandes, 150 s et 1 report sur B et de 6 demandes, 150 s et 3 reports sur C.
+- Supprimer uniquement la dérogation de reports sur B. Vérifier au lot suivant que B autorise 3 reports et conserve ses limites de 4 demandes et 150 s. Rejouer E109 et E113 avec ces valeurs.
+
+## E116
+
+[D116](01-decisions.md#d116) · **Modification des limites en cours de lot**
+
+- Pendant une inférence, abaisser la durée héritée de 120 à 90 s. Laisser finir l’inférence avec un cumul de 100 s. Vérifier la suspension dès la sélection suivante. Relever la durée à 120 s et vérifier que D111 reste applicable.
+- Dans un autre lot, après trois demandes favorisées, abaisser la limite locale de cinq à trois. Vérifier la suspension à la prochaine sélection sans remise à zéro des compteurs.
+- Sous les seuils collectifs, abaisser de deux à un le plafond de reports après un report de A. Vérifier que A conserve sa place si elle revient en tête et que B, sans report, reste soumise aux règles habituelles.
+
+## E117
+
+[D117](01-decisions.md#d117) · **Réserve de mémoire pour le parallélisme**
+
+- Simuler une combinaison qualifiée et autorisée, tous les autres contrôles satisfaits. Avec une réserve d’essai de 8 Gio, vérifier que le départ parallèle est possible pour une disponibilité estimée après lancement de 8 ou 9 Gio, mais différé à 7 Gio.
+- Rejouer avec une mesure absente ou non fiable. Vérifier que la demande reste en file sans interruption du travail actif ni déchargement forcé. Une fois le moteur libre, vérifier que D117 ne bloque pas le départ séquentiel.
+- Vérifier qu’une réserve suffisante ne permet pas de lancer en parallèle une combinaison non qualifiée ou non autorisée.
+
+## E118
+
+[D118](01-decisions.md#d118) · **Pourcentage et plancher de mémoire configurables**
+
+- Avec 10 % et 8 Gio, vérifier des réserves de 8 Gio sur 64 Gio et de 12,8 Gio sur 128 Gio.
+- Sur 64 Gio, abaisser uniquement le plancher à 4 Gio dans l’administration. Vérifier une réserve de 6,4 Gio. Relever ensuite uniquement le taux à 15 % et vérifier une réserve de 9,6 Gio.
+- Avec 7 Gio disponibles estimés après lancement et les autres contrôles satisfaits, vérifier que seul le réglage intermédiaire permet le départ parallèle. Rejouer E117 en l’absence de mesure fiable.
+
+## E119
+
+[D119](01-decisions.md#d119) · **Réserve initiale sur le Studio**
+
+- Simuler 64 Gio avec un taux de 10 % et un plancher de 8 Gio. Vérifier une réserve de 8 Gio et rejouer E117 et E118.
+- Lors des essais autorisés, relever la pression mémoire et les départs différés en distinguant les limites du moteur des décisions de CortexMux.
+
+## E120
+
+[D120](01-decisions.md#d120) · **Double contrôle avant un départ parallèle avec oMLX**
+
+- Simuler une combinaison qualifiée et autorisée avec une concurrence suffisante. Avec une réserve système de 8 Gio, 9 Gio disponibles après lancement et une charge moteur projetée de 50 Gio pour un plafond effectif de 50 Gio, vérifier que les deux contrôles passent sans ajouter la réserve du profil oMLX.
+- Rejouer séparément avec 7 Gio disponibles puis avec un plafond moteur abaissé à 49 Gio. Chaque échec suffit à maintenir la demande en file pour une exécution séquentielle.
+- Simuler un plafond absent, périmé ou de périmètre incompatible. Vérifier le même repli sans remplacer la mesure par zéro ou par une valeur tirée du profil.
+- Avec les deux contrôles satisfaits, vérifier qu’une limite moteur de une requête simultanée interdit toujours un second départ sur ce moteur tant que la première requête est active.
+
+## E121
+
+[D121](01-decisions.md#d121) · **Réutilisation et invalidation des mesures mémoire**
+
+- Avec une horloge simulée et une durée T, vérifier que deux consultations avant T sans changement de charge peuvent partager une mesure. À T, exiger une nouvelle lecture même si le cache vient d’être consulté.
+- Rejouer avant T avec chacun des événements suivants séparément — chargement, déchargement, admission, refus mémoire. Vérifier que la prochaine décision de parallélisme exige une mesure actualisée.
+- Simuler une réponse reçue après un événement mais contenant une mesure antérieure à celui-ci, puis une mesure d’âge inconnu et un échec de lecture. Dans chaque cas, vérifier le repli séquentiel sans réutiliser la mesure invalidée.
+
+## E122
+
+[D122](01-decisions.md#d122) · **Validité initiale d’une seconde**
+
+- Simuler une mesure produite à 0 ms et reçue à 200 ms. Sans événement invalidant, vérifier qu’elle reste utilisable à 999 ms et expire à 1 000 ms, même après une lecture à 999 ms.
+- Rejouer les invalidations de E121 avant la première seconde. Modifier ensuite la durée à 250 ms et vérifier que la mesure expire à 250 ms.
+- Lors des essais autorisés sur le Studio, vérifier la cadence de mise à jour à la source. À charge identique, comparer le nombre de lectures et de replis séquentiels pour 250 ms, 1 s et 2 s.
+
+## E123
+
+[D123](01-decisions.md#d123) · **Lecture à la demande**
+
+- Avec une horloge simulée, faire expirer puis invalider une mesure. Vérifier que CM04 ne demande aucune lecture à vide ni lorsqu’une limite de concurrence exclut déjà le départ parallèle.
+- Rendre le départ parallèle envisageable sans mesure valide. Vérifier que CM04 interroge alors le moteur simulé avant de statuer. Rejouer E120 si la réponse reste inutilisable.
 
 ## Contraintes initiales à préserver
 

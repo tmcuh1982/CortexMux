@@ -87,7 +87,7 @@ with httpx.Client(
 ```
 
 Generation accepts temperature, top_p and max_tokens. Requests default to
-1024 tokens or the configured ceiling if smaller. The example allows 4096
+1024 tokens or the configured ceiling if smaller. The example allows 16384
 tokens, 64 concurrent requests including waiting clients and a 1 MiB JSON
 body. Structured output returns parsed JSON after local validation. The HTTP
 schema subset excludes external references, pattern, combinators and uniqueItems.
@@ -209,3 +209,77 @@ Before maintenance verify the listener PID, zero active clients and zero
 pending gateway requests. Send SIGTERM to the relay PID to drain clients.
 The supplied example leaves external activity monitoring off because the
 inference listener may not expose admin statistics.
+
+### Studio profiles on oMLX 0.8.7
+
+With the mlx_vlm provider set to server_version = "0.8.7", add the following
+table to opt in to text and structured requests. Existing Studio models also
+support 0.8.7. Revalidate client binding IDs when changing the version.
+This profile validates syntax offline. Verify behavior on the target server.
+
+```toml
+[server.models.nano]
+provider = "mlx_vlm"
+model = "NemoChonk-Nano-95B-A7B-Preview-oQ3e-mtp"
+studio_profile = true
+```
+
+Nano accepts explicit think=false only. The Studio did not attest reasoning with think=true.
+
+## Paseo ACP bridge
+
+`tools/paseo_acp.py` is the text-only ACP v1 bridge for Paseo. It runs on the
+machine that holds the projects, keeps inference on the loopback server above,
+and gives the model no network, shell or file-write access. Install it as
+`~/.local/share/cortexmux/paseo/paseo_acp.py` (mode 0700 directory) and point
+the custom Paseo provider command at it.
+
+The bridge records the `cwd` of `session/new` and the client capabilities of
+`initialize`. When the client declares `fs.readTextFile`, the first prompt
+loads `<cwd>/AGENTS.md`, the relative `.md`/`.txt` documents it links to and
+the bare `.md`/`.txt` names it quotes in backticks or as paths (depth 3
+maximum) *through the client's own* `fs/read_text_file` ACP requests: at most
+24 files, 20,000 characters per file and 120,000 characters in total, each
+reference contained in the session cwd, numbered by line and labelled with its
+source path so answers can cite `path:line`. The local inference window is
+large (oMLX reports `max_model_len=1048576`) and the server body limit is
+1 MiB, so the budget favours whole files. Missing files, read errors, an
+undeclared capability, a missing or relative cwd, and references outside the
+cwd are reported to the model with the exact cause instead of a generic "no
+access" claim; at most 24 such notes are kept, the rest are summarised. A
+client-supplied summary of a previous conversation (for example after a
+provider switch) is presented to the model as the real conversation history,
+with the session cwd.
+
+Mid-turn, the model can request further reads with a `[[read: path]]` line:
+the bridge reads the file through the client (cwd-contained, bounded like the
+startup files) and hands the numbered content back, at most 4 reads per turn;
+beyond that the request line is replaced with an exact "borne atteinte" note.
+Refusals (outside cwd, undeclared capability, missing cwd) and read errors are
+returned verbatim so the model never invents content.
+
+Enable project reads by declaring the capability in the Paseo provider
+options, for example:
+
+```json
+{
+  "options": {
+    "clientCapabilities": {
+      "fs": {"readTextFile": true, "writeTextFile": false},
+      "terminal": false
+    }
+  }
+}
+```
+
+Without that declaration the bridge sends no file requests and tells the model
+exactly which capability is missing. Nothing about a specific project is
+hardcoded: any directory with an `AGENTS.md` gets the same bounded treatment.
+
+`tools/install_paseo_bridge.py` deploys everything in one idempotent step: it
+backs up the previously installed bridge with a timestamp, copies the current
+one to `~/.local/share/cortexmux/paseo/paseo_acp.py`, applies the
+`clientCapabilities` options to the `cortexmux` provider in
+`~/.paseo/config.json` and runs `paseo daemon reload` (no restart, no data
+loss). Use `--no-reload` to skip the reload, `--config`/`--dest` to override
+the paths.
