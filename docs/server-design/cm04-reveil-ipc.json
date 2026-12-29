@@ -1,0 +1,608 @@
+{
+  "legende": {
+    "timer": "Relances seules",
+    "wake": "Réveil entre processus et secours temporisé",
+    "lost": "Notifications entre processus supprimées",
+    "awake": "Paires sans anomalie d’horloge",
+    "gaps_ms": "[effectif, moyenne, P95] fin de transaction à début du service suivant",
+    "p0": "18 demandes de 6 ms",
+    "p1": "4 demandes de 3 ms",
+    "p2": "2 demandes de 1 ms",
+    "projets": "[services, P95 en ms, maximum en ms]",
+    "cancellations": "Cumul des annulations des deux séries, incluant les essais before et after de la série principale",
+    "projects": "Projet du client annulé par bloc",
+    "interval_ms": "Intervalle descriptif à 95 % par 5 000 rééchantillonnages de paires"
+  },
+  "main": {
+    "anomalies": [
+      [
+        "timer",
+        1,
+        {
+          "kind": "sleep",
+          "uptime": 3873394416,
+          "continuous": 6203334354,
+          "wall": 6203386000,
+          "sleep": 2329939938,
+          "adjustment": 51646,
+          "span": 9041
+        }
+      ],
+      [
+        "timer",
+        7,
+        {
+          "kind": "sleep",
+          "uptime": 3843692583,
+          "continuous": 8795107167,
+          "wall": 8795181000,
+          "sleep": 4951414584,
+          "adjustment": 73833,
+          "span": 9250
+        }
+      ]
+    ],
+    "timer": {
+      "blocks": 10,
+      "services": 240,
+      "p95_ms": 3027.516,
+      "max_ms": 3460.673,
+      "gaps_ms": [
+        230,
+        63.514,
+        117.031
+      ],
+      "first_gap_ms": [
+        50.6,
+        41.526,
+        9.481,
+        86.551,
+        105.837,
+        76.457,
+        67.86,
+        129.339,
+        60.849,
+        97.43
+      ],
+      "cancelled": 0,
+      "sent": 0,
+      "received": 0,
+      "timers": 1773,
+      "woken": 0,
+      "p0": [
+        180,
+        3090.63,
+        3460.673
+      ],
+      "p1": [
+        40,
+        2834.518,
+        3445.771
+      ],
+      "p2": [
+        20,
+        2457.051,
+        3001.995
+      ]
+    },
+    "wake": {
+      "blocks": 10,
+      "services": 240,
+      "p95_ms": 375.605,
+      "max_ms": 450.322,
+      "gaps_ms": [
+        230,
+        5.121,
+        17.739
+      ],
+      "first_gap_ms": [
+        18.498,
+        1.721,
+        23.709,
+        3.8,
+        19.822,
+        2,
+        30.815,
+        6.977,
+        18.641,
+        1.966
+      ],
+      "cancelled": 0,
+      "sent": 229,
+      "received": 229,
+      "timers": 278,
+      "woken": 215,
+      "p0": [
+        180,
+        377.425,
+        450.322
+      ],
+      "p1": [
+        40,
+        307.079,
+        419.805
+      ],
+      "p2": [
+        20,
+        326.87,
+        425.254
+      ]
+    },
+    "before": {
+      "blocks": 4,
+      "services": 92,
+      "p95_ms": 337.562,
+      "max_ms": 361.987,
+      "gaps_ms": [
+        88,
+        5.046,
+        16.714
+      ],
+      "first_gap_ms": [
+        1.779,
+        1.744,
+        1.699,
+        19.157
+      ],
+      "cancelled": 4,
+      "sent": 84,
+      "received": 84,
+      "timers": 103,
+      "woken": 80,
+      "p0": [
+        68,
+        338.603,
+        361.987
+      ],
+      "p1": [
+        16,
+        323.826,
+        352.859
+      ],
+      "p2": [
+        8,
+        272.884,
+        281.947
+      ]
+    },
+    "after": {
+      "blocks": 4,
+      "services": 92,
+      "p95_ms": 365.019,
+      "max_ms": 409.976,
+      "gaps_ms": [
+        88,
+        5.331,
+        18.718
+      ],
+      "first_gap_ms": [
+        3.404,
+        23.471,
+        29.715,
+        3.277
+      ],
+      "cancelled": 4,
+      "sent": 91,
+      "received": 91,
+      "timers": 119,
+      "woken": 81,
+      "p0": [
+        68,
+        359.103,
+        409.976
+      ],
+      "p1": [
+        16,
+        380.809,
+        398.583
+      ],
+      "p2": [
+        8,
+        286.364,
+        289.298
+      ]
+    },
+    "lost": {
+      "blocks": 4,
+      "services": 96,
+      "p95_ms": 1400.417,
+      "max_ms": 1544.525,
+      "gaps_ms": [
+        92,
+        51.95,
+        104.21
+      ],
+      "first_gap_ms": [
+        80.472,
+        6.54,
+        52.43,
+        3.871
+      ],
+      "cancelled": 0,
+      "sent": 0,
+      "received": 0,
+      "timers": 655,
+      "woken": 1,
+      "p0": [
+        72,
+        1404.133,
+        1544.525
+      ],
+      "p1": [
+        16,
+        1310.566,
+        1439.955
+      ],
+      "p2": [
+        8,
+        1216.791,
+        1270.377
+      ]
+    },
+    "all": {
+      "pairs": 10,
+      "faster": 10,
+      "timer": {
+        "blocks": 10,
+        "services": 240,
+        "p95_ms": 3027.516,
+        "max_ms": 3460.673,
+        "gaps_ms": [
+          230,
+          63.514,
+          117.031
+        ],
+        "first_gap_ms": [
+          50.6,
+          41.526,
+          9.481,
+          86.551,
+          105.837,
+          76.457,
+          67.86,
+          129.339,
+          60.849,
+          97.43
+        ],
+        "cancelled": 0,
+        "sent": 0,
+        "received": 0,
+        "timers": 1773,
+        "woken": 0,
+        "p0": [
+          180,
+          3090.63,
+          3460.673
+        ],
+        "p1": [
+          40,
+          2834.518,
+          3445.771
+        ],
+        "p2": [
+          20,
+          2457.051,
+          3001.995
+        ]
+      },
+      "wake": {
+        "blocks": 10,
+        "services": 240,
+        "p95_ms": 375.605,
+        "max_ms": 450.322,
+        "gaps_ms": [
+          230,
+          5.121,
+          17.739
+        ],
+        "first_gap_ms": [
+          18.498,
+          1.721,
+          23.709,
+          3.8,
+          19.822,
+          2,
+          30.815,
+          6.977,
+          18.641,
+          1.966
+        ],
+        "cancelled": 0,
+        "sent": 229,
+        "received": 229,
+        "timers": 278,
+        "woken": 215,
+        "p0": [
+          180,
+          377.425,
+          450.322
+        ],
+        "p1": [
+          40,
+          307.079,
+          419.805
+        ],
+        "p2": [
+          20,
+          326.87,
+          425.254
+        ]
+      },
+      "delta_ms": -2651.911,
+      "interval_ms": [
+        -2987.228,
+        -1077.381
+      ]
+    },
+    "awake": {
+      "pairs": 8,
+      "faster": 8,
+      "timer": {
+        "blocks": 8,
+        "services": 192,
+        "p95_ms": 1519.493,
+        "max_ms": 1960.647,
+        "gaps_ms": [
+          184,
+          56.495,
+          112.411
+        ],
+        "first_gap_ms": [
+          50.6,
+          9.481,
+          86.551,
+          105.837,
+          76.457,
+          67.86,
+          60.849,
+          97.43
+        ],
+        "cancelled": 0,
+        "sent": 0,
+        "received": 0,
+        "timers": 1407,
+        "woken": 0,
+        "p0": [
+          144,
+          1554.612,
+          1864.746
+        ],
+        "p1": [
+          32,
+          1481.897,
+          1960.647
+        ],
+        "p2": [
+          16,
+          1204.537,
+          1426.867
+        ]
+      },
+      "wake": {
+        "blocks": 8,
+        "services": 192,
+        "p95_ms": 386.03,
+        "max_ms": 450.322,
+        "gaps_ms": [
+          184,
+          5.537,
+          18.394
+        ],
+        "first_gap_ms": [
+          18.498,
+          23.709,
+          3.8,
+          19.822,
+          2,
+          30.815,
+          18.641,
+          1.966
+        ],
+        "cancelled": 0,
+        "sent": 183,
+        "received": 183,
+        "timers": 242,
+        "woken": 172,
+        "p0": [
+          144,
+          388.811,
+          450.322
+        ],
+        "p1": [
+          32,
+          328.111,
+          419.805
+        ],
+        "p2": [
+          16,
+          347.583,
+          425.254
+        ]
+      },
+      "delta_ms": -1133.462,
+      "interval_ms": [
+        -1391.612,
+        -1028.773
+      ]
+    }
+  },
+  "cancellations": {
+    "before": {
+      "blocks": 8,
+      "services": 184,
+      "p95_ms": 330.002,
+      "max_ms": 368.664,
+      "gaps_ms": [
+        176,
+        4.841,
+        16.3
+      ],
+      "first_gap_ms": [
+        1.779,
+        1.744,
+        1.699,
+        19.157,
+        2.089,
+        2.053,
+        1.809,
+        3.787
+      ],
+      "cancelled": 8,
+      "sent": 167,
+      "received": 167,
+      "timers": 203,
+      "woken": 161,
+      "p0": [
+        140,
+        335.451,
+        368.664
+      ],
+      "p1": [
+        30,
+        324.898,
+        352.859
+      ],
+      "p2": [
+        14,
+        282.051,
+        282.243
+      ],
+      "projects": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "clock": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal"
+      ]
+    },
+    "after": {
+      "blocks": 8,
+      "services": 184,
+      "p95_ms": 340.087,
+      "max_ms": 409.976,
+      "gaps_ms": [
+        176,
+        5.001,
+        17.726
+      ],
+      "first_gap_ms": [
+        3.404,
+        23.471,
+        29.715,
+        3.277,
+        25.912,
+        44.051,
+        16.959,
+        18.593
+      ],
+      "cancelled": 8,
+      "sent": 182,
+      "received": 182,
+      "timers": 226,
+      "woken": 162,
+      "p0": [
+        140,
+        341.161,
+        409.976
+      ],
+      "p1": [
+        30,
+        355.421,
+        398.583
+      ],
+      "p2": [
+        14,
+        292.014,
+        297.06
+      ],
+      "projects": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "clock": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal"
+      ]
+    },
+    "claim": {
+      "blocks": 6,
+      "services": 138,
+      "p95_ms": 312.326,
+      "max_ms": 340.503,
+      "gaps_ms": [
+        132,
+        3.846,
+        14.94
+      ],
+      "first_gap_ms": [
+        3.957,
+        9.89,
+        3.709,
+        10.275,
+        20.393,
+        28.648
+      ],
+      "cancelled": 6,
+      "sent": 138,
+      "received": 138,
+      "timers": 135,
+      "woken": 127,
+      "p0": [
+        106,
+        304.45,
+        340.503
+      ],
+      "p1": [
+        22,
+        325.055,
+        331.132
+      ],
+      "p2": [
+        10,
+        249.212,
+        257.39
+      ],
+      "projects": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "clock": [
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal",
+        "normal"
+      ]
+    }
+  }
+}

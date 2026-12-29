@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -27,6 +28,7 @@ from cortexmux.core.exceptions import (
     ProviderCapacityError,
     ProviderQueueFullError,
     ProviderQueueTimeoutError,
+    ProviderResponseError,
     ProviderTimeoutError,
     StructuredOutputValidationError,
     UnsupportedTaskError,
@@ -110,7 +112,7 @@ class _Message(BaseModel):
 
 
 class _Chat(_Text):
-    messages: list[_Message] = Field(min_length=1, max_length=128)
+    messages: list[_Message] = Field(min_length=1, max_length=4096)
 
 
 class _Generate(_Text):
@@ -119,6 +121,8 @@ class _Generate(_Text):
 
 
 class _Structured(_Generate):
+    queue_timeout_seconds: float | None = Field(None, gt=0, le=3600)
+    inference_timeout_seconds: float | None = Field(None, gt=0, le=3600)
     json_schema: dict[str, Any]
     strict_json_schema: bool = False
     think: bool | None = None
@@ -219,7 +223,7 @@ async def _infer(mux: CortexMux, data: _Input) -> dict[str, Any]:
     options: dict[str, Any] = {
         "model": target.model,
         "provider": target.provider,
-        "max_tokens": data.max_tokens or min(config.max_tokens, 1024),
+        "max_tokens": data.max_tokens or min(target.max_tokens or config.max_tokens, 1024),
     }
     for key in ("temperature", "top_p"):
         if getattr(data, key) is not None:
@@ -333,9 +337,29 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             )
         mflux.validate_runtime(config.server.mflux_root.expanduser().absolute())
         catalog[mflux.MODEL] = mflux.describe_image()
+    # Opt-in, bounded, process-local. Only the original caller knows the key.
+    replies: OrderedDict[str, tuple[bytes, bytes, asyncio.TimerHandle]] = OrderedDict()
+
     history: OrderedDict[str, dict[str, Any]] = OrderedDict()
     mux = CortexMux(config, before_inference_attempt=record_attempt)
     pending = 0
+    pending_bytes = 0
+
+    async def capabilities(alias: str) -> dict[str, int | None] | None:
+        target = aliases[alias]
+        provider = mux.registry.get(target.provider)
+        assert isinstance(provider, MLXProvider)
+        limits = await provider.client.model_limits(target.model)
+        if limits is None:
+            return None
+        return {
+            "max_context_window": limits.max_context_window,
+            "default_max_tokens": min(limits.max_tokens, target.max_tokens or limits.max_tokens),
+            "omlx_default_max_tokens": limits.max_tokens,
+            "policy_max_tokens": target.max_tokens,
+            "text_body_bytes": config.server.text_body_bytes,
+            "chat_messages": config.server.chat_messages,
+        }
 
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
@@ -343,7 +367,7 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             yield
 
     async def dispatch(request: Request) -> Response:
-        nonlocal pending
+        nonlocal pending, pending_bytes
         audit: dict[str, Any] = {}
         receipt: Receipt | None = None
 
@@ -352,6 +376,8 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             if receipt:
                 audit.update(receipt.metadata, terminal=code)
                 result["audit"] = audit
+                if code == "output_truncated" and receipt.partial_content:
+                    result["partial_content"] = receipt.partial_content
                 if receipt.private:
                     result["private"] = receipt.private
             return JSONResponse(result, status_code=status, headers={"Cache-Control": "no-store"})
@@ -363,13 +389,39 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             return error("unauthorized", 401)
         if request.method == "GET":
             if "correlation" in request.path_params:
-                entry = history.get(request.path_params["correlation"])
+                correlation = request.path_params["correlation"]
+                entry = history.get(correlation)
+                cached = replies.get(correlation)
+                key = request.headers.get("x-cortexmux-recovery", "")
+                if (
+                    entry
+                    and cached
+                    and secrets.compare_digest(cached[0], hashlib.sha256(key.encode()).digest())
+                ):
+                    return Response(
+                        cached[1],
+                        media_type="application/json",
+                        headers={"Cache-Control": "no-store"},
+                    )
                 return JSONResponse({"audit": entry}) if entry else error("unknown_request", 404)
             if request.url.path == "/health":
                 return JSONResponse(
                     {"status": "ok", "pending": pending, "version": __version__, "contract": 2}
                 )
-            return JSONResponse({"object": "list", "data": list(catalog.values())})
+            # Dynamic values must not invalidate pinned v2 binding hashes.
+            dynamic = {
+                name: await capabilities(name)
+                for name, target in aliases.items()
+                if target.omlx_limits
+            }
+            return JSONResponse(
+                {
+                    "object": "list",
+                    "data": list(catalog.values()),
+                    **({"capabilities": dynamic} if dynamic else {}),
+                },
+                headers={"Cache-Control": "no-store"},
+            )
         if (
             request.headers.get("content-type", "").split(";")[0].strip().lower()
             != "application/json"
@@ -378,13 +430,20 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
         if pending >= config.server.max_requests:
             return error("server_busy", 429)
         pending += 1
+        reserved = 0
         try:
             limit = 9 * _LIMIT if request.url.path == "/v1/images/edits" else _LIMIT
+            if request.url.path in ("/v1/chat/completions", "/v1/completions", "/v1/structured"):
+                limit = config.server.text_body_bytes
             body = bytearray()
             async with asyncio.timeout(15):
                 async for part in request.stream():
                     if len(body) + len(part) > limit:
                         return error("body_too_large", 413)
+                    if pending_bytes + len(part) > max(64 * _LIMIT, limit):
+                        return error("server_busy", 429)
+                    pending_bytes += len(part)
+                    reserved += len(part)
                     body.extend(part)
             kinds: dict[str, type[_Input]] = {
                 "/v1/chat/completions": _Chat,
@@ -422,16 +481,41 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             capture = isinstance(data, _Structured) and data.capture_private
             if capture and not item["capture_private"]:
                 return error("capture_forbidden", 403)
-            if (
-                isinstance(data, _Text)
-                and data.max_tokens
-                and data.max_tokens > config.server.max_tokens
-            ):
-                return error("token_limit", 400)
+            if isinstance(data, _Chat) and len(data.messages) > config.server.chat_messages:
+                return error("invalid_request", 400)
+            if isinstance(data, _Text):
+                target = aliases[data.model]
+                if target.omlx_limits:
+                    limits = await capabilities(data.model)
+                    if limits is None:
+                        return error("capabilities_unavailable", 503)
+                    if (
+                        target.max_tokens
+                        and data.max_tokens
+                        and data.max_tokens > target.max_tokens
+                    ):
+                        return error("token_limit", 400)
+                    data.max_tokens = data.max_tokens or limits["default_max_tokens"]
+                elif data.max_tokens and data.max_tokens > item["max_tokens"]:
+                    return error("token_limit", 400)
             correlation = data.correlation_id or str(uuid4())
             if correlation in history:
                 return error("duplicate_request", 409)
-            receipt = Receipt(item["physical_model"], capture)
+            receipt = Receipt(
+                item["physical_model"],
+                capture,
+                queue_timeout_seconds=data.queue_timeout_seconds
+                if isinstance(data, _Structured)
+                else None,
+                inference_timeout_seconds=data.inference_timeout_seconds
+                if isinstance(data, _Structured)
+                else None,
+                response_bytes=config.server.text_response_bytes
+                if isinstance(data, _Text)
+                else 2_000_000,
+                allow_partial=isinstance(data, _Chat)
+                and request.headers.get("x-cortexmux-partial") == "1",
+            )
             audit = {
                 "correlation_id": correlation,
                 "binding_id": item["binding_id"],
@@ -441,12 +525,17 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
                 "attempts": receipt.attempts,
                 "terminal": "pending",
             }
+            if isinstance(data, _Chat):
+                audit["max_tokens"] = data.max_tokens or min(item["max_tokens"], 1024)
             if isinstance(data, _Structured):
                 audit.update(
                     strict_json_schema=data.strict_json_schema,
                     normalization="strict" if data.strict_json_schema else data.normalization,
                     think=data.think,
                 )
+            previous = replies.pop(correlation, None)
+            if previous:
+                previous[2].cancel()
             history[correlation] = audit
             if len(history) > 1024:
                 del history[
@@ -481,7 +570,26 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
                 output["audit"] = audit
                 if receipt.private:
                     output["private"] = receipt.private
-                return JSONResponse(output, headers={"Cache-Control": "no-store"})
+                response = JSONResponse(output, headers={"Cache-Control": "no-store"})
+                key = request.headers.get("x-cortexmux-recovery", "")
+                if (
+                    len(key) == 64
+                    and not capture
+                    and not receipt.private
+                    and isinstance(data, _Structured)
+                    and len(response.body) <= 262144
+                ):
+                    if len(replies) >= 64:
+                        replies.popitem(last=False)[1][2].cancel()
+                    timer = asyncio.get_running_loop().call_later(
+                        300, replies.pop, correlation, None
+                    )
+                    replies[correlation] = (
+                        hashlib.sha256(key.encode()).digest(),
+                        bytes(response.body),
+                        timer,
+                    )
+                return response
             finally:
                 task.cancel()
                 disconnected.cancel()
@@ -502,11 +610,30 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
             return error("invalid_request", 400)
         except ProviderQueueFullError:
             return error("queue_full", 429)
-        except (TimeoutError, ProviderTimeoutError, ProviderQueueTimeoutError):
+        except ProviderQueueTimeoutError as exc:
+            if (
+                receipt is not None
+                and receipt.queue_timeout_seconds is not None
+                and not receipt.attempts
+                and exc.context.get("attempts") == 0
+                and exc.context.get("queue_id")
+            ):
+                audit.update(inference_started=False, queue_id=exc.context["queue_id"])
+                return error("queue_timeout", 504)
+            return error("timeout", 504)
+        except (TimeoutError, ProviderTimeoutError):
             return error("timeout", 504)
         except ProviderCapacityError:
             return error("capacity_unavailable", 503)
         except CortexMuxError as exc:
+            if (
+                isinstance(exc, ProviderResponseError)
+                and receipt
+                and receipt.allow_partial
+                and receipt.metadata.get("identity_verified") is True
+                and receipt.metadata.get("finish_reason") == "length"
+            ):
+                return error("output_truncated", 422)
             if exc.context.get("behavior"):
                 audit["behavior"] = exc.context["behavior"]
             return error(
@@ -520,6 +647,7 @@ def create_app(config: CortexMuxConfig, *, token: str | None = None) -> Starlett
         finally:
             if audit.get("terminal") == "pending":
                 audit["terminal"] = "disconnected_unknown"
+            pending_bytes -= reserved
             pending -= 1
 
     routes = [

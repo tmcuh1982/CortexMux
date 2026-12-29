@@ -386,6 +386,16 @@ class SQLiteQueue:
             self._event(
                 db, key, "external_inference_detected" if not expired else "server_inference"
             )
+        # A load can temporarily block the dashboard. Keep waiting for fresh
+        # idle evidence without admitting work or extending the queue deadline.
+        if (
+            state == "unknown"
+            and self.c.activity_policy == "wait"
+            and previous
+            and previous["state"] in ("loading", "both", "loading_unconfirmed")
+            and 0 <= started - previous["observed"] <= 5
+        ):
+            state = "loading_unconfirmed"
         if expired and state == "idle" and self.c.activity_policy == "recover":
             if (
                 previous
@@ -624,12 +634,16 @@ class SQLiteQueue:
         retry: bool = True,
         before_attempt: AttemptGuard | None = None,
         probe: CapacityProbe | None = None,
+        queue_timeout: float | None = None,
+        inference_timeout: float | None = None,
     ) -> T:
         """Execute in the owner, replaying only explicit pre-generation refusals."""
         key = uuid4().hex
         c = self.c
         start = time.monotonic()
         limit = min(c.queue_timeout, c.total_timeout)
+        if queue_timeout is not None:
+            limit = min(limit, queue_timeout)
         count = 0
         withdrawal = "queue_cancelled"
         entering = asyncio.create_task(
@@ -699,7 +713,10 @@ class SQLiteQueue:
                         raise ProviderQueueTimeoutError("Queue deadline expired.")
                     count += 1
                     event = "uncertain"
-                    async with asyncio.timeout(c.total_timeout - (time.monotonic() - start)):
+                    remaining = c.total_timeout - (time.monotonic() - start)
+                    if inference_timeout is not None:
+                        remaining = min(remaining, inference_timeout)
+                    async with asyncio.timeout(remaining):
                         result = await call()
                     event = "inference_completed"
                     return result
@@ -719,6 +736,8 @@ class SQLiteQueue:
                     event = "inference_failed"
                     raise
                 except TimeoutError:
+                    if inference_timeout is not None:
+                        raise ProviderTimeoutError("Inference deadline expired.") from None
                     raise ProviderQueueTimeoutError("Global deadline expired.") from None
                 finally:
                     beat.cancel()

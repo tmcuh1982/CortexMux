@@ -1,0 +1,403 @@
+{
+  "metadata": {
+    "unite": "ms",
+    "reference": "lecture unique",
+    "optimized": "deux temps",
+    "statistiques": [
+      "médiane",
+      "P95"
+    ],
+    "tentatives_par_tour": 24,
+    "tours_par_bloc": 32,
+    "incident": "Première exécution du bloc 39 interrompue sur délai de verrou. Bloc repris, seuls les blocs complets sont agrégés.",
+    "indices": "events bloc et tour à partir de 1. failures bloc par mode à partir de 1 et tour à partir de 0."
+  },
+  "blocks": 64,
+  "threshold_ms": 10,
+  "clocks": {
+    "reference": {
+      "claims": {
+        "normal": 1021,
+        "sleep": 3
+      },
+      "normal_winner_p95_ms": 81.207,
+      "gaps": {
+        "normal": 991,
+        "sleep": 1
+      },
+      "publication_to_observer_p95_ms": 81.152,
+      "maximum_bracket_ms": 0.0553
+    },
+    "optimized": {
+      "claims": {
+        "normal": 1022,
+        "sleep": 2
+      },
+      "normal_winner_p95_ms": 80.494,
+      "gaps": {
+        "normal": 992
+      },
+      "publication_to_observer_p95_ms": 79.795,
+      "maximum_bracket_ms": 0.0205
+    }
+  },
+  "events": [
+    {
+      "block": 6,
+      "mode": "reference",
+      "period": "clocks",
+      "turn": 3,
+      "failed": "stale_at_claim",
+      "kind": "sleep",
+      "ms": {
+        "uptime": 1925.5846,
+        "continuous": 6639.7806,
+        "wall": 6639.838,
+        "sleep": 4714.196,
+        "adjustment": 0.0574,
+        "span": 0.0061
+      }
+    },
+    {
+      "block": 22,
+      "mode": "reference",
+      "period": "gaps",
+      "turn": 26,
+      "failed": null,
+      "kind": "sleep",
+      "ms": {
+        "uptime": 1941.4785,
+        "continuous": 9381.9446,
+        "wall": 9382.023,
+        "sleep": 7440.4661,
+        "adjustment": 0.0784,
+        "span": 0.0072
+      }
+    },
+    {
+      "block": 49,
+      "mode": "reference",
+      "period": "clocks",
+      "turn": 30,
+      "failed": "stale_at_claim",
+      "kind": "sleep",
+      "ms": {
+        "uptime": 1944.1763,
+        "continuous": 8218.3034,
+        "wall": 8218.374,
+        "sleep": 6274.1271,
+        "adjustment": 0.0706,
+        "span": 0.0088
+      }
+    },
+    {
+      "block": 58,
+      "mode": "reference",
+      "period": "clocks",
+      "turn": 6,
+      "failed": "stale_at_claim",
+      "kind": "sleep",
+      "ms": {
+        "uptime": 1975.3257,
+        "continuous": 7327.3038,
+        "wall": 7327.366,
+        "sleep": 5351.9781,
+        "adjustment": 0.0622,
+        "span": 0.0099
+      }
+    },
+    {
+      "block": 14,
+      "mode": "optimized",
+      "period": "clocks",
+      "turn": 13,
+      "failed": "stale_at_claim",
+      "kind": "sleep",
+      "ms": {
+        "uptime": 1915.5332,
+        "continuous": 5886.9484,
+        "wall": 5886.999,
+        "sleep": 3971.4153,
+        "adjustment": 0.0506,
+        "span": 0.0084
+      }
+    },
+    {
+      "block": 31,
+      "mode": "optimized",
+      "period": "clocks",
+      "turn": 1,
+      "failed": "stale_at_claim",
+      "kind": "sleep",
+      "ms": {
+        "uptime": 1949.8889,
+        "continuous": 6633.1024,
+        "wall": 6633.16,
+        "sleep": 4683.2135,
+        "adjustment": 0.0576,
+        "span": 0.0065
+      }
+    }
+  ],
+  "pooled_winner_p95": {
+    "delta_ms": -1.127,
+    "interval_ms": [
+      -6.293,
+      5.534
+    ]
+  },
+  "performance": {
+    "reference": {
+      "compared": 1021,
+      "dropped": 0,
+      "unavailable": 0,
+      "inconsistent": 0,
+      "empty": 0,
+      "failures": [
+        {
+          "block": 3,
+          "turn": 2,
+          "reason": "stale_at_claim",
+          "rows": 256,
+          "history": 2,
+          "age_ms": 6638.629,
+          "elapsed_ms": 1925.59,
+          "publish_ms": 0.001,
+          "valid_since_ms": 1.494,
+          "entry_error_ms": 0.443
+        },
+        {
+          "block": 25,
+          "turn": 29,
+          "reason": "stale_at_claim",
+          "rows": 256,
+          "history": 29,
+          "age_ms": 8217.438,
+          "elapsed_ms": 1944.172,
+          "publish_ms": 0.001,
+          "valid_since_ms": 4.9,
+          "entry_error_ms": 1.029
+        },
+        {
+          "block": 29,
+          "turn": 5,
+          "reason": "stale_at_claim",
+          "rows": 256,
+          "history": 5,
+          "age_ms": 7326.353,
+          "elapsed_ms": 1975.32,
+          "publish_ms": 0.001,
+          "valid_since_ms": 5.274,
+          "entry_error_ms": 0.762
+        }
+      ],
+      "winner": [
+        34.827,
+        81.874
+      ],
+      "winner_sql": [
+        1.354,
+        1.74
+      ],
+      "lock": [
+        29.673,
+        75.479
+      ],
+      "prior_sql": [
+        9.159,
+        23.595
+      ],
+      "all": [
+        32.662,
+        72.006
+      ],
+      "post": [
+        1.287,
+        1.645
+      ],
+      "tail": {
+        "p99": 94.672,
+        "maximum": 1973.295,
+        "over_2s": 0
+      },
+      "batches": [
+        [
+          34.007,
+          82.06
+        ],
+        [
+          32.503,
+          80.624
+        ],
+        [
+          35.891,
+          82.546
+        ],
+        [
+          37.137,
+          80.32
+        ]
+      ]
+    },
+    "optimized": {
+      "compared": 1022,
+      "dropped": 0,
+      "unavailable": 0,
+      "inconsistent": 0,
+      "empty": 0,
+      "failures": [
+        {
+          "block": 7,
+          "turn": 12,
+          "reason": "stale_at_claim",
+          "rows": 256,
+          "history": 12,
+          "age_ms": 5885.972,
+          "elapsed_ms": 1915.529,
+          "publish_ms": 0.002,
+          "valid_since_ms": 5.521,
+          "entry_error_ms": 0.973
+        },
+        {
+          "block": 16,
+          "turn": 0,
+          "reason": "stale_at_claim",
+          "rows": 256,
+          "history": 0,
+          "age_ms": 6360.528,
+          "elapsed_ms": 1949.891,
+          "publish_ms": 0,
+          "valid_since_ms": 147.56,
+          "entry_error_ms": 0.838
+        }
+      ],
+      "winner": [
+        32.715,
+        80.747
+      ],
+      "winner_sql": [
+        1.546,
+        1.964
+      ],
+      "lock": [
+        28.015,
+        73.829
+      ],
+      "prior_sql": [
+        8.007,
+        21.479
+      ],
+      "all": [
+        32.424,
+        71.33
+      ],
+      "post": [
+        1.357,
+        1.714
+      ],
+      "tail": {
+        "p99": 93.967,
+        "maximum": 1949.237,
+        "over_2s": 0
+      },
+      "batches": [
+        [
+          35.523,
+          85.301
+        ],
+        [
+          29.935,
+          77.135
+        ],
+        [
+          34.966,
+          78.554
+        ],
+        [
+          31.659,
+          80.633
+        ]
+      ]
+    },
+    "winner": [
+      {
+        "faster": 18,
+        "pairs": 32,
+        "mean": -1.478,
+        "interval": [
+          -4.648,
+          1.773
+        ]
+      },
+      {
+        "faster": 16,
+        "pairs": 32,
+        "mean": -1.389,
+        "interval": [
+          -6.094,
+          3.2
+        ]
+      }
+    ],
+    "winner_sql": [
+      {
+        "faster": 2,
+        "pairs": 32,
+        "mean": 0.206,
+        "interval": [
+          0.125,
+          0.269
+        ]
+      },
+      {
+        "faster": 1,
+        "pairs": 32,
+        "mean": 0.221,
+        "interval": [
+          0.18,
+          0.261
+        ]
+      }
+    ],
+    "prior_sql": [
+      {
+        "faster": 21,
+        "pairs": 32,
+        "mean": -1.459,
+        "interval": [
+          -2.62,
+          -0.313
+        ]
+      },
+      {
+        "faster": 25,
+        "pairs": 32,
+        "mean": -2.121,
+        "interval": [
+          -3.411,
+          -0.855
+        ]
+      }
+    ],
+    "all": [
+      {
+        "faster": 17,
+        "pairs": 32,
+        "mean": -0.246,
+        "interval": [
+          -1.013,
+          0.363
+        ]
+      },
+      {
+        "faster": 19,
+        "pairs": 32,
+        "mean": -0.698,
+        "interval": [
+          -2.628,
+          1.06
+        ]
+      }
+    ]
+  }
+}

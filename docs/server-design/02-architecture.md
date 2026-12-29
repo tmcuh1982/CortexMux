@@ -1,6 +1,6 @@
 # Architecture cible
 
-[Accueil](README.md) · Synthèse des décisions D01 à D88 · 16 décembre 2026
+[Accueil](README.md) · Synthèse des décisions D01 à D124 · 25 décembre 2026
 
 ## Point de départ
 
@@ -34,6 +34,12 @@ flowchart TD
 Chaque serveur possède sa propre autorité. Les accès directs relèvent du projet. Les déclarations de consommation remontées par le client doivent être distinguées des appels observés par le serveur. Le SDK reste léger, les extensions facultatives et les outils indépendants.
 
 Une interface physique (Thunderbolt Bridge, Ethernet, Wi-Fi), un réseau virtuel (Tailscale, WireGuard) et une sécurisation de transport (SSH, TLS) peuvent se combiner. Déclarer les chemins autorisés et leur état. Vérifier la destination et la confidentialité avant de comparer les performances. Une machine découverte doit être enrôlée et approuvée séparément.
+
+## CM03 et services facultatifs
+
+La [répartition des responsabilités](07-cm03-identites.md#frontières-de-confiance) distingue session, autorisation métier et autorisation d’inférence. Le serveur authentifie les clients techniques sans exiger une personne. Quand la route exige une session, son absence ou l’indisponibilité du contrôle entraîne un refus. Le service métier prépare le contexte autorisé avant routage. CortexMemory reste facultatif et le routeur ne recherche aucun souvenir.
+
+Le [parcours CM03](07-cm03-identites.md#parcours-proposé) prévoit une nouvelle vérification après attente et avant restitution. Le flux SSE de développement authentifie actuellement le client à l’entrée. Le contrôle continu des droits individuels reste à réaliser.
 
 ## Identités et périmètres — D02 à D04, D13 à D16, D19 et D22
 
@@ -367,6 +373,30 @@ Coordonner les demandes locales partageant des ressources dans la file SQLite. A
 
 Le serveur peut prendre en compte la mémoire unifiée disponible, la pression mémoire, les modèles chargés et les performances historiques. Aucun réglage supplémentaire par projet. Les appels cloud indépendants restent admissibles selon leurs propres contrôles. La qualification suit D80.
 
+### Réserve de mémoire avant un départ en parallèle — D117
+
+Pour une combinaison qualifiée et autorisée sur le Mac Studio, CM04 compare la mémoire disponible estimée après le départ à la réserve configurée pour macOS et les autres services. Si cette estimation est inférieure au seuil ou insuffisamment fiable, maintenir la demande en file pour une exécution séquentielle. Ce contrôle ne bloque pas à lui seul un départ séquentiel et ne déclenche aucun déchargement forcé de modèle ([D117](01-decisions.md#d117)).
+
+Selon [D118](01-decisions.md#d118), CM04 applique le pourcentage configuré à la mémoire unifiée totale du Studio, puis retient le maximum entre ce résultat et le plancher en Gio. L’administration expose les deux paramètres séparément. La mémoire disponible estimée après lancement sert à vérifier que cette réserve sera respectée.
+
+Pour les essais, [D119](01-decisions.md#d119) retient 10 % avec un plancher de 8 Gio. Sur 64 Gio, le plancher dépasse les 6,4 Gio calculés. Voir le [relevé oMLX](06-inference-partagee.md#relevé-omlx-du-25-décembre-2026).
+
+### Coordination avec oMLX — D120
+
+Avant une admission parallèle impliquant oMLX, CM04 vérifie séparément que la mémoire disponible estimée après lancement couvre la réserve système et que la consommation projetée du moteur reste sous son plafond effectif ou l’égale. Comparer des valeurs de même unité et de même périmètre. Ne pas additionner les réserves ni déduire le plafond dynamique du seul profil mémoire.
+
+Si une mesure manque, est périmée ou ne permet pas la comparaison, conserver l’exécution séquentielle. Même si les deux contrôles réussissent, respecter les limites de concurrence et les qualifications de D79 et D80. Les protections propres au moteur restent actives ([D120](01-decisions.md#d120)).
+
+### Validité des mesures mémoire — D121
+
+CM04 peut réutiliser une mesure d’oMLX tant que son âge est inférieur à la durée configurée et qu’aucun événement connu ne l’a invalidée. Une lecture du cache ne prolonge pas cette durée. Invalider la mesure à échéance, au chargement ou déchargement d’un modèle, à l’admission d’une inférence ou après un refus mémoire sur la ressource concernée.
+
+Avant de décider d’un nouveau départ parallèle, renouveler toute mesure invalidée. Vérifier que la mesure tient compte du dernier événement connu. Si cette vérification échoue, appliquer le repli séquentiel de D120 ([D121](01-decisions.md#d121)).
+
+Pour les premiers essais, [D122](01-decisions.md#d122) fixe à une seconde la durée maximale configurable dans l’administration. CM04 évalue l’âge de la mesure à la source. À partir de 1 000 ms, il faut une nouvelle mesure avant tout départ parallèle qui en dépend.
+
+Selon [D123](01-decisions.md#d123), l’expiration ou l’invalidation ne déclenche pas de lecture anticipée. CM04 sollicite oMLX uniquement si un départ parallèle reste envisageable et qu’aucune mesure valide ne permet de statuer.
+
 ## Test de compatibilité des modèles — D80
 
 Dans l’administration, proposer « Tester la compatibilité des modèles ». Seul un lancement explicite de l’administrateur déclenche la comparaison pour les deux modèles sélectionnés. Utiliser les mêmes données synthétiques dans les deux modes. Présenter les durées, leur écart relatif, la mémoire maximale, la pression mémoire et les erreurs.
@@ -415,11 +445,65 @@ Pour la maintenance de D85 et la reprise de D86, vérifier deux fois consécutiv
 
 La règle est commune au serveur, sans réglage par projet. Le délai reste à mesurer et à valider sur le Mac Studio.
 
-## Attente de mémoire oMLX — D88
+## Attente de mémoire oMLX — D88 à D94
+
+Après un refus explicite avant exécution, la file programme une réévaluation selon les intervalles progressifs définis dans l’administration. Si oMLX fournit un signal fiable, celui-ci peut avancer la réévaluation. Les deux déclencheurs passent par le même contrôle d’admission pour éviter un double départ. Vérifier la priorité, l’échéance et le droit de réessayer avant chaque tentative. Présenter le motif et le prochain contrôle prévu. La disponibilité des signaux reste à qualifier sur le Studio.
+
+Selon [D90](01-decisions.md#d90), un nouveau refus mémoire explicite avant exécution après une tentative anticipée remplace le contrôle prévu par celui du palier suivant, calculé depuis le refus. Sans tentative, conserver le palier et la date du contrôle. Au dernier palier, [D91](01-decisions.md#d91) maintient le même intervalle après chaque refus, y compris lors d’une tentative anticipée. Un signal fiable peut avancer le contrôle. Selon [D92](01-decisions.md#d92), chaque demande attend au minimum le premier intervalle configuré après son dernier refus mémoire. Si plusieurs signaux arrivent dans cet intervalle, la file réévalue la demande une seule fois à son terme, y compris si le contrôle périodique tombe au même instant. Sans signal, le calendrier périodique reste inchangé. Aucun déclencheur ne prolonge l’échéance ni ne permet un départ à compter de celle-ci.
 
 oMLX conserve la gestion des délais d’inactivité et de la mémoire. Si la capacité requise reste indisponible, maintenir les demandes concernées dans SQLite jusqu’à une nouvelle admission ou leur expiration. Un modèle présent en mémoire ne suffit pas à conclure à un manque de capacité. Inversement, les contrôles d’inactivité de D87 ne prouvent pas que la mémoire nécessaire est disponible. Ne pas forcer de déchargement ou de redémarrage. Respecter D48 en cas d’appel déjà transmis au résultat incertain.
 
+Selon [D93](01-decisions.md#d93), si la mémoire disponible reste inconnue, un même signal ne déclenche qu’une tentative anticipée à la fois, par ordre de priorité des demandes admissibles. Après admission confirmée ou refus, réévaluer les suivantes selon les règles de parallélisme. Préserver la priorité et le calendrier des demandes sans tentative.
+
+Selon [D94](01-decisions.md#d94), associer à la tentative le premier accusé explicite de démarrage ou le premier fragment de contenu SSE dont le modèle et la corrélation sont vérifiés. Déclencher une seule réévaluation pour ce démarrage. Sans preuve, attendre la réponse finale ou un refus explicite. Ne conserver que le type et l’heure de la preuve. Le bail demeure actif. CM04 revérifie les droits et les ressources selon D79. La file actuelle reste séquentielle. Un accusé distinct fourni par oMLX reste à qualifier.
+
 État du dépôt au 16 décembre 2026 — La télémétrie MLX et la file disposent de mesures conditionnelles et de reprises limitées pour certains refus mémoire. Aucune commande de déchargement oMLX identifiée dans le code examiné. Les capacités de l’installation du Studio restent à vérifier.
+
+## Priorités à l’admission — D95
+
+CM03 vérifie la priorité demandée au regard des droits hérités du projet, de l’application et de l’agent. P0 exige un droit explicite. CM04 départage les demandes admissibles selon les [cinq rangs](01-decisions.md#d95), l’ancienneté et l’équité entre projets. CM09 affiche les priorités demandée et effective et explique les écarts sans exposer le contenu. La décision vaut pour le prochain départ.
+
+### Compatibilité des clients existants — D96
+
+Après authentification, CM03 s’appuie sur CortexIdentity pour identifier le principal et sur CortexPolicy pour contrôler ses droits. Traduire les anciens libellés selon [D96](01-decisions.md#d96), puis appliquer les plafonds avant admission par CM04. Le cas « sinon » couvre un usage non précisé pour un client autorisé. Il ne permet pas de contourner un refus d’accès. Conserver le libellé reçu et le rang effectif pour CM09.
+
+### Vieillissement des demandes — D97
+
+CM04 applique au rang initial autorisé les [trois délais administrables](01-decisions.md#d97), successivement et dans les limites vérifiées par CM03. L’ancienneté ne modifie ni les droits ni la capacité disponible. CM09 indique le rang initial, le rang effectif et l’attente.
+
+### Protection au plafond — D98
+
+À chaque admission, CM04 traite les urgences P0 admissibles, puis réserve le prochain départ à la plus ancienne demande admissible protégée selon [D98](01-decisions.md#d98), avant le classement ordinaire. Une demande protégée bloquée en mémoire laisse les autres avancer. Respecter les délais de nouvelle tentative D89 à D92. CM09 distingue la protection du rang effectif et du motif de blocage. Selon [D99](01-decisions.md#d99), compter toute l’attente mémoire depuis l’arrivée au plafond, sans remettre le compteur à zéro après un refus mémoire explicite avant exécution. Le franchissement du seuil active la protection sans déclencher de tentative.
+
+### Équité entre projets — D100
+
+CM04 agrège par projet le temps d’exécution attribuable au moteur. À priorité égale, utiliser cette consommation récente selon [D100](01-decisions.md#d100) avec les poids et garanties D17. Distinguer les deux compteurs. Une attente mémoire avant exécution compte pour la protection D99 au plafond et ajoute zéro seconde d’occupation. Selon [D101](01-decisions.md#d101), CM04 applique à tous les projets du moteur la même fenêtre glissante administrable (15 minutes par défaut à qualifier). À chaque comparaison, couper les intervalles aux bornes de la fenêtre, y compris pour les exécutions en cours.
+
+### Exécutions simultanées — D102
+
+Pour chaque moteur, découper la fenêtre aux débuts et fins des inférences. Selon [D102](01-decisions.md#d102), diviser chaque intervalle occupé par le nombre d’inférences actives pendant cet intervalle. Additionner les parts par projet avant tout arrondi. Exclure les périodes inactives. Les poids D17 interviennent ensuite dans l’arbitrage. Les conditions de parallélisme D79 restent inchangées.
+
+### Préférence pour un modèle chargé — D103
+
+À rang égal, CM04 identifie le projet que désigne l’ordre d’équité. Comparer à cette référence la consommation pondérée de chaque candidat dont le modèle est confirmé chargé. Appliquer [D103](01-decisions.md#d103) dans la marge administrée et les limites de lot, après les garanties et départs protégés. Le dernier modèle utilisé ne suffit pas à confirmer sa présence en mémoire. Selon [D104](01-decisions.md#d104), la préférence est permise si l’écart ne dépasse pas le minimum entre le pourcentage de la consommation de référence et le plafond en secondes pondérées. Les deux paramètres sont configurables dans l’administration. [D105](01-decisions.md#d105) fixe les premiers essais à 15 % et 30 s pondérées, sans fixer les valeurs de production.
+
+Selon [D106](01-decisions.md#d106), CM04 utilise les réglages du serveur sauf dérogation pour la ressource physique concernée. Les paramètres effectifs sont communs à tous les projets qui y sont en concurrence. Selon [D107](01-decisions.md#d107), CM04 détermine séparément le pourcentage et le plafond. Pour chacun, la valeur propre à la ressource prime si elle est définie. Sinon, la valeur globale courante s’applique. L’administration affiche chaque valeur effective et son origine.
+
+À chaque admission, CM04 détermine les réglages effectifs de la ressource pour l’ensemble des demandes en attente, y compris celles arrivées avant la dernière modification. Leur ancienneté est conservée et les inférences en cours se poursuivent sans interruption ([D108](01-decisions.md#d108)).
+
+### Limites des lots — D109
+
+Avant chaque admission, CM04 compare le nombre de demandes consécutives favorisées pour le même modèle et le temps moteur cumulé du lot aux deux seuils configurés dans l’administration. Si l’un des seuils est atteint ou dépassé, CM04 applique l’ordre d’équité sans préférence pour le modèle chargé. Un dépassement en cours d’inférence ne provoque aucune interruption. L’ordre d’équité peut sélectionner à nouveau le même modèle ([D109](01-decisions.md#d109)). Pour les premiers essais sur le Mac Studio, [D110](01-decisions.md#d110) fixe les seuils à 5 demandes ou 120 s de temps moteur cumulé.
+
+Après le premier seuil atteint, CM04 applique l’ordre d’équité jusqu’à l’admission d’une des demandes écartées par la préférence pendant le lot. Si aucune ne reste admissible, une sélection sans préférence suffit. Dès la sélection suivante, CM04 peut à nouveau appliquer D103. La reprise dépend de l’admission, sans attendre la fin de l’inférence ni imposer un changement de modèle ([D111](01-decisions.md#d111)).
+
+À chaque admission, CM04 compare la demande choisie à celle qui aurait été admise sans préférence, à conditions identiques. Si elles diffèrent du fait de la préférence, seule la première de l’ordre d’équité rejoint les demandes écartées du lot. Si elles coïncident, CM04 n’ajoute aucune demande ([D112](01-decisions.md#d112)).
+
+Selon [D113](01-decisions.md#d113), CM04 compte séparément les reports de chaque demande dans le lot. Avant de favoriser le modèle chargé, CM04 vérifie que la demande en tête de l’ordre d’équité reste sous le plafond configurable. Si elle a atteint ce plafond, elle conserve sa place. Seuls les reports effectivement causés par la préférence comptent. Chaque nouveau lot commence avec des compteurs à zéro. Pour les premiers essais sur le Mac Studio, [D114](01-decisions.md#d114) fixe le plafond à deux reports par demande et par lot.
+
+Selon [D115](01-decisions.md#d115), CM04 détermine séparément les trois limites de lot pour chaque ressource physique. Pour le nombre de demandes, le temps moteur cumulé et le plafond de reports individuels, la valeur propre à la ressource prime si elle est définie. Supprimer une dérogation rétablit la valeur globale de ce seul paramètre. Tous les projets utilisant la même ressource partagent ces limites.
+
+À chaque admission, CM04 compare les compteurs existants aux limites effectives de la ressource, y compris après une modification globale ou locale en cours de lot. Les limites collectives régissent la suspension de la préférence et le plafond individuel protège la demande en tête. Aucun changement ne réinitialise les compteurs, n’interrompt une inférence ou ne lève une suspension en cours selon D111 ([D116](01-decisions.md#d116)).
 
 ## Admission et responsabilité — D05, D17 à D21
 

@@ -1,0 +1,304 @@
+{
+  "legende": {
+    "format": "[effectif, médiane en ms, P95 en ms]",
+    "awake": "Paires sans anomalie du chronomètre de mesure",
+    "paired": "P95 [référence, actuelle] en ms, higher compte les cycles avec attente P95 supérieure",
+    "interval_ms": "Intervalle descriptif à 95 % sur 5 000 rééchantillonnages de cycles",
+    "whole": "Horloges du bloc entier en ns",
+    "replay": "Verrou forcé hors échantillon"
+  },
+  "session": {
+    "failures": [],
+    "errors": [],
+    "prior": {
+      "completed": 12,
+      "compared": 21,
+      "clocks": {
+        "normal": 11,
+        "sleep": 1
+      },
+      "reasons": {
+        "project_missing": 34,
+        "Nonuniform waiting budget": 232,
+        "awaiting_fresh_sample": 1
+      },
+      "waits": [
+        288,
+        806.489,
+        1573.417
+      ],
+      "winning": [
+        288,
+        2.879,
+        26.073
+      ],
+      "claims": [
+        2380,
+        1.479,
+        24.538
+      ]
+    },
+    "current": {
+      "completed": 12,
+      "compared": 288,
+      "clocks": {
+        "normal": 12
+      },
+      "reasons": {},
+      "waits": [
+        288,
+        878.041,
+        1594.856
+      ],
+      "winning": [
+        288,
+        3.041,
+        29.187
+      ],
+      "claims": [
+        2528,
+        1.517,
+        26.016
+      ]
+    },
+    "off": {
+      "completed": 12,
+      "compared": 0,
+      "clocks": {
+        "normal": 11,
+        "sleep": 1
+      },
+      "reasons": {
+        "disabled": 288
+      },
+      "waits": [
+        288,
+        805.413,
+        2182.972
+      ],
+      "winning": [
+        288,
+        2.588,
+        26.128
+      ],
+      "claims": [
+        2359,
+        1.501,
+        25.666
+      ]
+    },
+    "clean": {
+      "completed": 12,
+      "compared": 287,
+      "clocks": {
+        "normal": 11,
+        "sleep": 1
+      },
+      "reasons": {
+        "awaiting_fresh_sample": 1
+      },
+      "waits": [
+        288,
+        877.488,
+        2661.37
+      ],
+      "winning": [
+        288,
+        2.83,
+        27.328
+      ],
+      "claims": [
+        2460,
+        1.771,
+        30.656
+      ]
+    },
+    "expiry": {
+      "completed": 12,
+      "compared": 288,
+      "clocks": {
+        "normal": 12
+      },
+      "reasons": {},
+      "waits": [
+        288,
+        863.499,
+        1760.827
+      ],
+      "winning": [
+        288,
+        4.522,
+        27.391
+      ],
+      "claims": [
+        2525,
+        2.126,
+        25.141
+      ]
+    },
+    "versus_prior": {
+      "pairs": 12,
+      "waits": {
+        "delta_ms": 21.438,
+        "interval_ms": [
+          -74.439,
+          148.569
+        ]
+      },
+      "winning": {
+        "delta_ms": 3.114,
+        "interval_ms": [
+          -7.307,
+          8.329
+        ]
+      }
+    },
+    "versus_prior_awake": {
+      "pairs": 11,
+      "waits": {
+        "delta_ms": 39.395,
+        "interval_ms": [
+          -15.84,
+          186.958
+        ]
+      },
+      "winning": {
+        "delta_ms": 3.22,
+        "interval_ms": [
+          -7.247,
+          8.794
+        ]
+      }
+    },
+    "versus_off": {
+      "pairs": 12,
+      "waits": {
+        "delta_ms": -588.117,
+        "interval_ms": [
+          -1826.222,
+          200.425
+        ]
+      },
+      "winning": {
+        "delta_ms": 3.059,
+        "interval_ms": [
+          -3.289,
+          9.516
+        ]
+      }
+    },
+    "versus_off_awake": {
+      "pairs": 11,
+      "waits": {
+        "delta_ms": 129.633,
+        "interval_ms": [
+          19.865,
+          222.38
+        ]
+      },
+      "winning": {
+        "delta_ms": 3.031,
+        "interval_ms": [
+          -3.289,
+          10.485
+        ]
+      }
+    }
+  },
+  "paired": {
+    "prior": {
+      "waits": [
+        1561.735,
+        1601.13
+      ],
+      "winning": [
+        26.074,
+        29.294
+      ],
+      "higher": 7
+    },
+    "off": {
+      "waits": [
+        1459.096,
+        1588.729
+      ],
+      "winning": [
+        26.264,
+        29.294
+      ],
+      "higher": 9
+    }
+  },
+  "replay": [
+    {
+      "variant": "current",
+      "scenario": "expiry",
+      "errors": [
+        {
+          "phase": "_enter",
+          "kind": "ProviderCapacityError",
+          "busy": true,
+          "elapsed_ms": 2009.43
+        }
+      ],
+      "whole": {
+        "kind": "normal",
+        "uptime": 2167365542,
+        "continuous": 2167365333,
+        "wall": 2167383000,
+        "sleep": -209,
+        "adjustment": 17667,
+        "span": 4000
+      },
+      "seed_incomplete": 127
+    },
+    {
+      "variant": "current",
+      "scenario": "clean",
+      "errors": [
+        {
+          "phase": "_claim",
+          "kind": "ProviderCapacityError",
+          "busy": true,
+          "elapsed_ms": 2001.59
+        },
+        {
+          "phase": "_claim",
+          "kind": "ProviderCapacityError",
+          "busy": true,
+          "elapsed_ms": 2004.65
+        }
+      ],
+      "whole": {
+        "kind": "normal",
+        "uptime": 3408178417,
+        "continuous": 3408177791,
+        "wall": 3408205000,
+        "sleep": -626,
+        "adjustment": 27209,
+        "span": 4499
+      },
+      "capacity_errors": 2
+    }
+  ],
+  "sha256": {
+    "prior": [
+      "ceb953266cce60a1536f3a24e7606acf4038cc09bd246737fbf64f935d07d8c8  cortexmux/queue.py",
+      "833db86f570e467ad225eb064a1c0763ed23aedbd0758a788a368cf5fefdfda3  tools/admission_lab.py",
+      "4b14f9f169667f3f8b2c3f4fdd57a5be9ac72a7347da609ec995d2298dbdad67  tools/cm04_live_lab.py",
+      "fcefc50d1cc63600539a63ac654af6b13c15266c2688774cd88e4d178e9f40b6  tools/cm04_cleanup.py",
+      "451d133e0188b9330d0a7da79d715764c8f2d565345d239d639b496ebad515d2  tools/cm04_scheduler.py",
+      "6b39d2a957e7efc9ef799d1881f83f78afcd3b9369eb62a47628287cf58800e6  tools/cm04_shadow.py",
+      "325ea611830bef9df9602d905f5aadbdc105ff3cc7257f0227eacb2e9d1c5b15  tools/cm04_trials.py"
+    ],
+    "current": [
+      "df31b0e7b4b5bec8a466130aed5886e1136a7df7a10bd4d63570bfd34ca75d96  cortexmux/queue.py",
+      "bf06ac147632f7c811d9e0c50288f26f20330719c9eb50c2c794403e8f94a931  tools/admission_lab.py",
+      "9aa55ee5687c72e4d1cc081392feb0becf1f789d7eec6b0ad3e2932fdfead91b  tools/cm04_live_lab.py",
+      "f9deec301cf376ae6d95bd62ccf589460b1dbfe53506341770c9c5510d7c038e  tools/cm04_cleanup.py",
+      "91099b68d121c050273b26bb5fcd6b20a8df8c2a541a04bd7beab8ebe1d71745  tools/cm04_scheduler.py",
+      "504bce952d428c471cde69f722910ca56bcb643e5e70a4f7c12b362a696ae261  tools/cm04_shadow.py",
+      "5b857ba845a82b8595347ce190ec08496fe3d16d4f81daa998ee0d2d7f229038  tools/cm04_trials.py"
+    ]
+  }
+}

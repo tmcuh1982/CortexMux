@@ -8,10 +8,12 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+from pydantic import BaseModel, ConfigDict, Field
 
 from cortexmux.core.bounded_http import read_bounded
 from cortexmux.core.exceptions import (
     ConfigurationError,
+    CortexMuxError,
     InferenceInterruptedError,
     ModelNotFoundError,
     ProviderCapacityError,
@@ -24,6 +26,14 @@ from cortexmux.core.exceptions import (
 from cortexmux.providers.mlx.receipt import current_receipt
 from cortexmux.providers.mlx.telemetry import read_snapshot
 from cortexmux.queue import AttemptGuard, QueueConfig, ServerSnapshot, SQLiteQueue
+
+
+class OMLXLimits(BaseModel):
+    """Effective prompt window and generation default reported by oMLX."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+    max_context_window: int = Field(gt=0)
+    max_tokens: int = Field(gt=0)
 
 
 def validate_mlx_base_url(base_url: str) -> str:
@@ -78,7 +88,39 @@ class MLXClient:
         )
         self._pending: set[asyncio.Task[Any]] = set()
         self._closed = False
+        self._limits_lock = asyncio.Lock()
+        self._limits_until = 0.0
+        self._limits: dict[str, OMLXLimits] = {}
         self._before_attempt = before_attempt
+
+    async def model_limits(self, model: str) -> OMLXLimits | None:
+        """Read only unambiguous exact IDs from the bounded local status endpoint."""
+        loop = asyncio.get_running_loop()
+        async with self._limits_lock:
+            if loop.time() >= self._limits_until:
+                self._limits = {}
+                try:
+                    async with asyncio.timeout(3):
+                        payload = await self._send("GET", "/models/status", timeout=3)
+                except (TimeoutError, CortexMuxError):
+                    payload = {}
+                rows = payload.get("models")
+                seen: set[str] = set()
+                if isinstance(rows, list) and not payload.get("error"):
+                    for row in rows:
+                        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+                            continue
+                        name = row["id"]
+                        if name in seen:
+                            self._limits.pop(name, None)
+                            continue
+                        seen.add(name)
+                        try:
+                            self._limits[name] = OMLXLimits.model_validate(row)
+                        except ValueError:
+                            continue
+                self._limits_until = loop.time() + (10 if self._limits else 1)
+            return self._limits.get(model)
 
     async def complete(
         self,
@@ -162,11 +204,14 @@ class MLXClient:
         async def probe() -> ServerSnapshot:
             return await read_snapshot(self._client, self.base_url, self._api_key, budgets)
 
+        receipt = current_receipt.get()
         task = asyncio.create_task(
             self.queue.run(
                 model,
                 send,
                 before_attempt=self._before_attempt,
+                queue_timeout=receipt.queue_timeout_seconds if receipt else None,
+                inference_timeout=receipt.inference_timeout_seconds if receipt else None,
                 probe=probe if budgets or self.queue.c.activity_policy != "off" else None,
                 retry=retry,
             )
@@ -221,7 +266,12 @@ class MLXClient:
                         "oMLX reported that it did not enforce the requested JSON Schema.",
                         **context,
                     )
-                body = await read_bounded(streamed, context=context, audit=private_audit)
+                body = await read_bounded(
+                    streamed,
+                    context=context,
+                    audit=private_audit,
+                    limit=receipt.response_bytes if receipt and method == "POST" else 2_000_000,
+                )
                 response = httpx.Response(
                     streamed.status_code,
                     # aiter_bytes has already decoded any content encoding.

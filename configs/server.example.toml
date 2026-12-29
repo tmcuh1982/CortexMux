@@ -4,9 +4,10 @@
 # mflux_root = "~/Library/Application Support/QwenImage"
 port = 18787
 max_requests = 64
-max_tokens = 4096
+max_tokens = 16384
 
 [server.models.qwen]
+max_tokens = 32768
 studio_profile = true
 provider = "mlx_vlm"
 model = "Qwen4-35B-A3B-oQ4e-mtp"

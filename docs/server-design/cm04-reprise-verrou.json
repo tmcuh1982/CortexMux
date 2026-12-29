@@ -1,0 +1,453 @@
+{
+  "metadata": {
+    "essais": "Studio isolé, données et moteur simulés",
+    "unités": "durées en ms, sauf hold en secondes et clocks des essais de verrou en ns",
+    "hold_null": "verrou maintenu jusqu’à expiration de tous les demandeurs",
+    "reprise": "premier transfert valide après invalidation",
+    "reference": "lecture unique",
+    "optimized": "lecture en deux temps",
+    "statistiques": [
+      "médiane",
+      "P95"
+    ]
+  },
+  "verrou": [
+    {
+      "expired_calls": 0,
+      "fresh_calls": 1,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 2018730250,
+        "continuous": 2018728083,
+        "wall": 2018746000,
+        "sleep": -2167,
+        "adjustment": 17917,
+        "span": 6583
+      }
+    },
+    {
+      "hold": 0.25,
+      "expired": 0,
+      "leases": 1,
+      "observed": true,
+      "fresh_calls": 1,
+      "minimum": 260.518125,
+      "median": 286.39410399999997,
+      "maximum": 324.482333,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 324559667,
+        "continuous": 324556417,
+        "wall": 324561000,
+        "sleep": -3250,
+        "adjustment": 4583,
+        "span": 9916
+      }
+    },
+    {
+      "hold": 1.75,
+      "expired": 0,
+      "leases": 1,
+      "observed": true,
+      "fresh_calls": 1,
+      "minimum": 1762.268334,
+      "median": 1787.113792,
+      "maximum": 1848.173334,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 1848474875,
+        "continuous": 1848468875,
+        "wall": 1848491000,
+        "sleep": -6000,
+        "adjustment": 22125,
+        "span": 14500
+      }
+    },
+    {
+      "hold": null,
+      "expired": 24,
+      "leases": 0,
+      "observed": false,
+      "fresh_calls": 1,
+      "minimum": 2001.300792,
+      "median": 2006.5297500000001,
+      "maximum": 2013.130792,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 2013407416,
+        "continuous": 2013403812,
+        "wall": 2013425000,
+        "sleep": -3604,
+        "adjustment": 21188,
+        "span": 12375
+      }
+    },
+    {
+      "hold": null,
+      "expired": 24,
+      "leases": 0,
+      "observed": false,
+      "fresh_calls": 1,
+      "minimum": 3262.785458,
+      "median": 3267.8743745,
+      "maximum": 3269.103166,
+      "clocks": {
+        "kind": "sleep",
+        "uptime": 3269531292,
+        "continuous": 8009757708,
+        "wall": 8009843000,
+        "sleep": 4740226416,
+        "adjustment": 85292,
+        "span": 38250
+      }
+    },
+    {
+      "hold": 1.75,
+      "expired": 0,
+      "leases": 1,
+      "observed": true,
+      "fresh_calls": 1,
+      "minimum": 1758.418792,
+      "median": 1785.4131045,
+      "maximum": 1823.015583,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 1822872541,
+        "continuous": 1823035333,
+        "wall": 1822887000,
+        "sleep": 162792,
+        "adjustment": -148333,
+        "span": 339666
+      }
+    },
+    {
+      "hold": 0.25,
+      "expired": 0,
+      "leases": 1,
+      "observed": true,
+      "fresh_calls": 1,
+      "minimum": 263.100417,
+      "median": 285.184958,
+      "maximum": 309.113416,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 308641083,
+        "continuous": 309058437,
+        "wall": 308643000,
+        "sleep": 417354,
+        "adjustment": -415437,
+        "span": 846709
+      }
+    },
+    {
+      "blocked_withdrawal": true,
+      "remaining": 55.99089217185974,
+      "fresh_calls": 1,
+      "clocks": {
+        "kind": "normal",
+        "uptime": 4008792166,
+        "continuous": 4008789750,
+        "wall": 4008826000,
+        "sleep": -2416,
+        "adjustment": 36250,
+        "span": 8166
+      }
+    }
+  ],
+  "reprises": [
+    {
+      "block": 13,
+      "sleep": 1,
+      "resumed": 1,
+      "paused": false
+    },
+    {
+      "block": 21,
+      "sleep": 1,
+      "resumed": 1,
+      "paused": false
+    },
+    {
+      "block": 29,
+      "sleep": 1,
+      "resumed": 1,
+      "paused": false
+    }
+  ],
+  "charge": {
+    "blocks": 32,
+    "threshold_ms": 10,
+    "clocks": {
+      "reference": {
+        "claims": {
+          "normal": 512
+        },
+        "normal_winner_p95_ms": 80.273,
+        "gaps": {
+          "normal": 494,
+          "sleep": 2
+        },
+        "publication_to_observer_p95_ms": 79.292,
+        "maximum_bracket_ms": 0.0218
+      },
+      "optimized": {
+        "claims": {
+          "normal": 511,
+          "sleep": 1
+        },
+        "normal_winner_p95_ms": 78.754,
+        "gaps": {
+          "normal": 496
+        },
+        "publication_to_observer_p95_ms": 78.793,
+        "maximum_bracket_ms": 0.0622
+      }
+    },
+    "events": [
+      {
+        "block": 13,
+        "mode": "reference",
+        "period": "gaps",
+        "turn": 11,
+        "failed": null,
+        "kind": "sleep",
+        "ms": {
+          "uptime": 1934.4468,
+          "continuous": 6523.2195,
+          "wall": 6523.274,
+          "sleep": 4588.7727,
+          "adjustment": 0.0545,
+          "span": 0.0077
+        }
+      },
+      {
+        "block": 29,
+        "mode": "reference",
+        "period": "gaps",
+        "turn": 16,
+        "failed": null,
+        "kind": "sleep",
+        "ms": {
+          "uptime": 1967.4434,
+          "continuous": 7598.7982,
+          "wall": 7598.86,
+          "sleep": 5631.3549,
+          "adjustment": 0.0617,
+          "span": 0.0141
+        }
+      },
+      {
+        "block": 21,
+        "mode": "optimized",
+        "period": "clocks",
+        "turn": 24,
+        "failed": "awaiting_fresh_sample",
+        "kind": "sleep",
+        "ms": {
+          "uptime": 1959.2471,
+          "continuous": 4698.2649,
+          "wall": 4698.305,
+          "sleep": 2739.0178,
+          "adjustment": 0.0401,
+          "span": 0.0063
+        }
+      }
+    ],
+    "pooled_winner_p95": {
+      "delta_ms": -1.322,
+      "interval_ms": [
+        -5.929,
+        5.789
+      ]
+    },
+    "performance": {
+      "reference": {
+        "compared": 512,
+        "dropped": 0,
+        "unavailable": 0,
+        "inconsistent": 0,
+        "empty": 0,
+        "failures": [],
+        "winner": [
+          37.677,
+          80.273
+        ],
+        "winner_sql": [
+          1.369,
+          1.758
+        ],
+        "lock": [
+          31.982,
+          73.472
+        ],
+        "prior_sql": [
+          9.569,
+          23.112
+        ],
+        "all": [
+          33.039,
+          72.343
+        ],
+        "post": [
+          1.314,
+          1.657
+        ],
+        "tail": {
+          "p99": 94.181,
+          "maximum": 103.232,
+          "over_2s": 0
+        },
+        "batches": [
+          [
+            35.172,
+            80.107
+          ],
+          [
+            40.578,
+            79.366
+          ]
+        ]
+      },
+      "optimized": {
+        "compared": 511,
+        "dropped": 0,
+        "unavailable": 0,
+        "inconsistent": 0,
+        "empty": 0,
+        "failures": [
+          {
+            "block": 11,
+            "turn": 23,
+            "reason": "awaiting_fresh_sample",
+            "rows": 256,
+            "history": 23,
+            "age_ms": 4697.127,
+            "elapsed_ms": 1959.242,
+            "publish_ms": 0.004,
+            "valid_since_ms": -4698.302,
+            "entry_error_ms": 1.155
+          }
+        ],
+        "winner": [
+          35.024,
+          78.952
+        ],
+        "winner_sql": [
+          1.522,
+          1.971
+        ],
+        "lock": [
+          29.69,
+          73.122
+        ],
+        "prior_sql": [
+          8.335,
+          21.165
+        ],
+        "all": [
+          32.483,
+          70.851
+        ],
+        "post": [
+          1.34,
+          1.744
+        ],
+        "tail": {
+          "p99": 93.135,
+          "maximum": 1958.832,
+          "over_2s": 0
+        },
+        "batches": [
+          [
+            35.024,
+            74.062
+          ],
+          [
+            35.193,
+            81.181
+          ]
+        ]
+      },
+      "winner": [
+        {
+          "faster": 13,
+          "pairs": 16,
+          "mean": -3.514,
+          "interval": [
+            -7.569,
+            0.817
+          ]
+        },
+        {
+          "faster": 9,
+          "pairs": 16,
+          "mean": -1.81,
+          "interval": [
+            -7.214,
+            3.322
+          ]
+        }
+      ],
+      "winner_sql": [
+        {
+          "faster": 3,
+          "pairs": 16,
+          "mean": 0.143,
+          "interval": [
+            0.08,
+            0.207
+          ]
+        },
+        {
+          "faster": 2,
+          "pairs": 16,
+          "mean": 0.196,
+          "interval": [
+            0.127,
+            0.263
+          ]
+        }
+      ],
+      "prior_sql": [
+        {
+          "faster": 13,
+          "pairs": 16,
+          "mean": -1.422,
+          "interval": [
+            -2.606,
+            -0.072
+          ]
+        },
+        {
+          "faster": 13,
+          "pairs": 16,
+          "mean": -1.556,
+          "interval": [
+            -2.838,
+            -0.346
+          ]
+        }
+      ],
+      "all": [
+        {
+          "faster": 10,
+          "pairs": 16,
+          "mean": -0.56,
+          "interval": [
+            -1.403,
+            0.244
+          ]
+        },
+        {
+          "faster": 11,
+          "pairs": 16,
+          "mean": -1.331,
+          "interval": [
+            -3.398,
+            0.501
+          ]
+        }
+      ]
+    }
+  }
+}

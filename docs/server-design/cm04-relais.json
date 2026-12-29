@@ -1,0 +1,522 @@
+{
+  "legende": {
+    "natural": "relances normales",
+    "matched": "tirages communs par client et cycle",
+    "awake": "paires sans anomalie",
+    "format": "[effectif, moyenne ms, P95 ms]",
+    "gaps": "validation de libération à validation de la prochaine admission",
+    "residual": "part du délai demandé après libération",
+    "actual": "relances entières effectives",
+    "obs": "observation synchrone après admission",
+    "at_p95": "composantes interpolées du P95 en ms",
+    "mean_last": "moyennes cumulées à la dernière demande en ms",
+    "extra": "écart moyen à la dernière demande hors veille et bornes descriptives 95 % en ms, horloges en ns"
+  },
+  "failures": [],
+  "natural": {
+    "pairs": 12,
+    "off": {
+      "compared": 0,
+      "p95_ms": 1632.25,
+      "at_p95": {
+        "service": 66.299,
+        "release": 112.805,
+        "timer": 1158.549,
+        "late": 19.729,
+        "other": 2.026,
+        "claim": 150.806,
+        "observe": 0,
+        "dispatch": 89.314,
+        "initial": 32.722
+      },
+      "mean_last": {
+        "service": 68.715,
+        "release": 126.196,
+        "timer": 1149.458,
+        "late": 19.572,
+        "other": 2.086,
+        "claim": 132.997,
+        "observe": 0,
+        "dispatch": 102.092,
+        "initial": 21.285
+      },
+      "gaps": [
+        276,
+        56.701,
+        119.55
+      ],
+      "residual": [
+        276,
+        49.976,
+        111.257
+      ],
+      "requested": [
+        2216,
+        99.635,
+        136.022
+      ],
+      "actual": [
+        2216,
+        100.332,
+        136.833
+      ],
+      "obs": [
+        288,
+        0,
+        0
+      ],
+      "timer_pct": 88.14
+    },
+    "current": {
+      "compared": 288,
+      "p95_ms": 1697.062,
+      "at_p95": {
+        "service": 65.872,
+        "release": 126.542,
+        "timer": 1172.13,
+        "late": 21.446,
+        "other": 2.069,
+        "claim": 186.274,
+        "observe": 6.319,
+        "dispatch": 96.164,
+        "initial": 20.247
+      },
+      "mean_last": {
+        "service": 68.439,
+        "release": 139.489,
+        "timer": 1201.759,
+        "late": 22.48,
+        "other": 2.332,
+        "claim": 146.217,
+        "observe": 7.136,
+        "dispatch": 121.382,
+        "initial": 14.007
+      },
+      "gaps": [
+        276,
+        59.686,
+        121.816
+      ],
+      "residual": [
+        276,
+        52.25,
+        113.655
+      ],
+      "requested": [
+        2315,
+        100.399,
+        135.517
+      ],
+      "actual": [
+        2315,
+        101.11,
+        136.367
+      ],
+      "obs": [
+        288,
+        0.31,
+        0.458
+      ],
+      "timer_pct": 87.54
+    },
+    "higher": 8,
+    "delta_ms": 64.812,
+    "interval_ms": [
+      -34.672,
+      249.933
+    ]
+  },
+  "natural_awake": {
+    "pairs": 12,
+    "off": {
+      "compared": 0,
+      "p95_ms": 1632.25,
+      "at_p95": {
+        "service": 66.299,
+        "release": 112.805,
+        "timer": 1158.549,
+        "late": 19.729,
+        "other": 2.026,
+        "claim": 150.806,
+        "observe": 0,
+        "dispatch": 89.314,
+        "initial": 32.722
+      },
+      "mean_last": {
+        "service": 68.715,
+        "release": 126.196,
+        "timer": 1149.458,
+        "late": 19.572,
+        "other": 2.086,
+        "claim": 132.997,
+        "observe": 0,
+        "dispatch": 102.092,
+        "initial": 21.285
+      },
+      "gaps": [
+        276,
+        56.701,
+        119.55
+      ],
+      "residual": [
+        276,
+        49.976,
+        111.257
+      ],
+      "requested": [
+        2216,
+        99.635,
+        136.022
+      ],
+      "actual": [
+        2216,
+        100.332,
+        136.833
+      ],
+      "obs": [
+        288,
+        0,
+        0
+      ],
+      "timer_pct": 88.14
+    },
+    "current": {
+      "compared": 288,
+      "p95_ms": 1697.062,
+      "at_p95": {
+        "service": 65.872,
+        "release": 126.542,
+        "timer": 1172.13,
+        "late": 21.446,
+        "other": 2.069,
+        "claim": 186.274,
+        "observe": 6.319,
+        "dispatch": 96.164,
+        "initial": 20.247
+      },
+      "mean_last": {
+        "service": 68.439,
+        "release": 139.489,
+        "timer": 1201.759,
+        "late": 22.48,
+        "other": 2.332,
+        "claim": 146.217,
+        "observe": 7.136,
+        "dispatch": 121.382,
+        "initial": 14.007
+      },
+      "gaps": [
+        276,
+        59.686,
+        121.816
+      ],
+      "residual": [
+        276,
+        52.25,
+        113.655
+      ],
+      "requested": [
+        2315,
+        100.399,
+        135.517
+      ],
+      "actual": [
+        2315,
+        101.11,
+        136.367
+      ],
+      "obs": [
+        288,
+        0.31,
+        0.458
+      ],
+      "timer_pct": 87.54
+    },
+    "higher": 8,
+    "delta_ms": 64.812,
+    "interval_ms": [
+      -34.672,
+      249.933
+    ]
+  },
+  "matched": {
+    "pairs": 12,
+    "off": {
+      "compared": 0,
+      "p95_ms": 1483.735,
+      "at_p95": {
+        "service": 60.848,
+        "release": 147.183,
+        "timer": 996.466,
+        "late": 15.97,
+        "other": 1.83,
+        "claim": 115.14,
+        "observe": 0,
+        "dispatch": 134.998,
+        "initial": 11.3
+      },
+      "mean_last": {
+        "service": 69.156,
+        "release": 124.339,
+        "timer": 962.633,
+        "late": 20.973,
+        "other": 1.991,
+        "claim": 141.902,
+        "observe": 0,
+        "dispatch": 96.343,
+        "initial": 18.587
+      },
+      "gaps": [
+        276,
+        49.022,
+        104.59
+      ],
+      "residual": [
+        276,
+        41.854,
+        98.739
+      ],
+      "requested": [
+        1952,
+        99.444,
+        136.103
+      ],
+      "actual": [
+        1952,
+        100.131,
+        136.836
+      ],
+      "obs": [
+        288,
+        0,
+        0
+      ],
+      "timer_pct": 85.38
+    },
+    "current": {
+      "compared": 286,
+      "p95_ms": 3098.272,
+      "at_p95": {
+        "service": 55.888,
+        "release": 73.319,
+        "timer": 804.126,
+        "late": 15.652,
+        "other": 1.568,
+        "claim": 2005.142,
+        "observe": 5.045,
+        "dispatch": 129.497,
+        "initial": 8.035
+      },
+      "mean_last": {
+        "service": 69.375,
+        "release": 109.732,
+        "timer": 1111.204,
+        "late": 147.431,
+        "other": 3.35,
+        "claim": 312.997,
+        "observe": 6.627,
+        "dispatch": 123.391,
+        "initial": 20.973
+      },
+      "gaps": [
+        276,
+        68.478,
+        121.505
+      ],
+      "residual": [
+        276,
+        48.313,
+        109.179
+      ],
+      "requested": [
+        2088,
+        99.869,
+        136.147
+      ],
+      "actual": [
+        2088,
+        119.299,
+        137.739
+      ],
+      "obs": [
+        288,
+        0.289,
+        0.432
+      ],
+      "timer_pct": 70.55
+    },
+    "higher": 9,
+    "delta_ms": 1614.537,
+    "interval_ms": [
+      -1.19,
+      2099.636
+    ]
+  },
+  "matched_awake": {
+    "pairs": 10,
+    "off": {
+      "compared": 0,
+      "p95_ms": 1493.256,
+      "at_p95": {
+        "service": 67.344,
+        "release": 117.546,
+        "timer": 1080.622,
+        "late": 20.59,
+        "other": 1.791,
+        "claim": 101.043,
+        "observe": 0,
+        "dispatch": 95.879,
+        "initial": 8.439
+      },
+      "mean_last": {
+        "service": 69.394,
+        "release": 127.798,
+        "timer": 968.536,
+        "late": 20.522,
+        "other": 2.014,
+        "claim": 137.101,
+        "observe": 0,
+        "dispatch": 95.436,
+        "initial": 20.891
+      },
+      "gaps": [
+        230,
+        49.051,
+        104.902
+      ],
+      "residual": [
+        230,
+        42.11,
+        98.757
+      ],
+      "requested": [
+        1649,
+        99.548,
+        136.029
+      ],
+      "actual": [
+        1649,
+        100.232,
+        136.837
+      ],
+      "obs": [
+        240,
+        0,
+        0
+      ],
+      "timer_pct": 85.85
+    },
+    "current": {
+      "compared": 240,
+      "p95_ms": 1543.198,
+      "at_p95": {
+        "service": 60.16,
+        "release": 184.188,
+        "timer": 1024.218,
+        "late": 14.129,
+        "other": 2.15,
+        "claim": 139.228,
+        "observe": 6.608,
+        "dispatch": 98.631,
+        "initial": 13.885
+      },
+      "mean_last": {
+        "service": 69.08,
+        "release": 114.885,
+        "timer": 1075.017,
+        "late": 19.158,
+        "other": 2.244,
+        "claim": 132.612,
+        "observe": 6.724,
+        "dispatch": 123.007,
+        "initial": 23.633
+      },
+      "gaps": [
+        230,
+        53.436,
+        114.92
+      ],
+      "residual": [
+        230,
+        46.74,
+        107.683
+      ],
+      "requested": [
+        1711,
+        100.183,
+        136.147
+      ],
+      "actual": [
+        1711,
+        100.892,
+        137.005
+      ],
+      "obs": [
+        240,
+        0.294,
+        0.434
+      ],
+      "timer_pct": 87.47
+    },
+    "higher": 7,
+    "delta_ms": 49.943,
+    "interval_ms": [
+      -80.492,
+      254.839
+    ]
+  },
+  "extra": {
+    "anomalies": [
+      [
+        true,
+        4,
+        "current",
+        {
+          "kind": "sleep",
+          "uptime": 3857136500,
+          "continuous": 7263153187,
+          "wall": 7263215000,
+          "sleep": 3406016687,
+          "adjustment": 61813,
+          "span": 2875
+        },
+        23
+      ],
+      [
+        true,
+        8,
+        "current",
+        {
+          "kind": "sleep",
+          "uptime": 3353316958,
+          "continuous": 6074483000,
+          "wall": 6074505000,
+          "sleep": 2721166042,
+          "adjustment": 22000,
+          "span": 4834
+        },
+        23
+      ]
+    ],
+    "natural_timer": [
+      52.301,
+      -37.064,
+      154.222
+    ],
+    "natural_total": [
+      100.839,
+      1.081,
+      216.269
+    ],
+    "matched_timer": [
+      106.481,
+      -41.725,
+      249.076
+    ],
+    "matched_total": [
+      124.669,
+      -20.505,
+      270.015
+    ]
+  }
+}

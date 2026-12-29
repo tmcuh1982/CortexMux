@@ -65,9 +65,10 @@ async def gateway(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                 },
                 "choices": [
                     {
-                        "finish_reason": "stop",
+                        "finish_reason": "length" if prompt in ("cut", "cut-tool") else "stop",
                         "message": {
                             "role": "assistant",
+                            "tool_calls": [{}] if prompt == "cut-tool" else [],
                             "reasoning_content": "private-test" if prompt == "reason" else "",
                             "content": '{"n":2}',
                         },
@@ -109,12 +110,24 @@ async def test_auth_and_limits(gateway):
         ({"stream": True}, 400),
         ({"tools": []}, 400),
         ({"provider": "codex"}, 400),
-        ({"max_tokens": 5000}, 400),
+        ({"max_tokens": 32769}, 400),
+        ({"model": "gemma", "max_tokens": 16385}, 400),
         ({"prompt": "a" * 1050000}, 413),
     ]:
         r = await c.post("/v1/completions", json={"model": "qwen", "prompt": "hi", **change})
         assert r.status_code == status
     assert not seen
+
+
+async def test_qwen_budget(gateway):
+    c, seen = gateway
+    c.headers.update(AUTH)
+    for budget in (16384, 32768):
+        result = await c.post(
+            "/v1/completions", json={"model": "qwen", "prompt": "hi", "max_tokens": budget}
+        )
+        assert result.status_code == 200
+        assert seen[-1]["max_tokens"] == budget
 
 
 async def test_shared_queue(gateway):
@@ -256,3 +269,114 @@ async def test_attempt_receipt_retains_pre_generation_refusal(gateway):
     assert attempts[0]["queue_id"] == attempts[1]["queue_id"]
     assert attempts[0]["attempt_id"] != attempts[1]["attempt_id"]
     assert attempts[0]["error"] == "ProviderInsufficientMemoryError"
+
+
+async def test_recover_structured_response_without_replaying(gateway):
+    c, seen = gateway
+    c.headers.update(AUTH)
+    key = {"x-cortexmux-recovery": "a" * 64}
+    for private in (False, True):
+        cid = f"recovery-test-{private}"
+        body = {
+            "model": "qwen",
+            "prompt": "reason",
+            "json_schema": {"type": "object"},
+            "correlation_id": cid,
+            "capture_private": private,
+        }
+        response = await c.post("/v1/structured", json=body, headers=key)
+        assert response.status_code == 200
+        path = "/v1/requests/" + cid
+        assert set((await c.get(path)).json()) == {"audit"}
+        wrong = await c.get(path, headers={"x-cortexmux-recovery": "b" * 64})
+        assert set(wrong.json()) == {"audit"}
+        recovered = await c.get(path, headers=key)
+        if private:
+            assert set(recovered.json()) == {"audit"}
+        else:
+            assert recovered.content == response.content
+            assert recovered.headers["cache-control"] == "no-store"
+    assert len(seen) == 2
+
+
+async def test_partial_chat_only_in_opted_in_response(gateway):
+    c, seen = gateway
+    c.headers.update(AUTH)
+    for prompt, opt_in in [("cut", False), ("cut", True), ("cut-tool", True)]:
+        cid = f"cut-case-{len(seen)}"
+        r = await c.post(
+            "/v1/chat/completions",
+            headers={"X-CortexMux-Partial": "1"} if opt_in else {},
+            json={
+                "model": "qwen",
+                "correlation_id": cid,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+        )
+        data = r.json()
+        assert r.status_code in (422, 502)
+        if opt_in:
+            assert r.status_code == 422 and data["error"]["type"] == "output_truncated"
+        if opt_in and prompt == "cut":
+            assert data["partial_content"] == '{"n":2}'
+        else:
+            assert "partial_content" not in data
+        assert "choices" not in data
+        assert "partial_content" not in (await c.get("/v1/requests/" + cid)).text
+
+
+async def test_queue_deadline_certificate_and_separate_inference_budget(gateway, monkeypatch):
+    from cortexmux.queue import SQLiteQueue
+
+    c, seen = gateway
+    c.headers.update(AUTH)
+    body = dict(
+        model="qwen",
+        prompt="hi",
+        json_schema={"type": "object"},
+        queue_timeout_seconds=0.05,
+        inference_timeout_seconds=0.2,
+        correlation_id="admission-test",
+    )
+    with monkeypatch.context() as m:
+        m.setattr(SQLiteQueue, "_claim", lambda *args: None)
+        response = await c.post("/v1/structured", json=body)
+    assert response.status_code == 504, response.text
+    audit = response.json()["audit"]
+    assert audit["terminal"] == "queue_timeout" and audit["inference_started"] is False
+    assert audit["attempts"] == [] and audit["queue_id"] and not seen
+    assert (await c.get("/v1/requests/admission-test")).json()["audit"] == audit
+    original = SQLiteQueue._claim
+    tries = 0
+
+    def wait_once(self, *args):
+        nonlocal tries
+        tries += 1
+        return None if tries == 1 else original(self, *args)
+
+    with monkeypatch.context() as m:
+        m.setattr(SQLiteQueue, "_claim", wait_once)
+        response = await c.post(
+            "/v1/structured",
+            json={
+                **body,
+                "queue_timeout_seconds": 1,
+                "inference_timeout_seconds": 0.05,
+                "correlation_id": "fresh-admission",
+            },
+        )
+    assert response.status_code == 200, response.text
+    assert len(seen) == 1
+    response = await c.post(
+        "/v1/structured",
+        json={
+            **body,
+            "queue_timeout_seconds": 1,
+            "inference_timeout_seconds": 0.002,
+            "correlation_id": "engine-timeout",
+        },
+    )
+    assert response.status_code == 504, response.text
+    audit = response.json()["audit"]
+    assert audit["terminal"] == "timeout" and audit["attempts"]
+    assert "inference_started" not in audit
