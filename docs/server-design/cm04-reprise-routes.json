@@ -1,0 +1,1266 @@
+{
+  "legende": {
+    "boundary": "[secondes écoulées sur horloge civile, attente, réservation active]",
+    "natural": "90 cycles simulés sur horloge réelle du Studio",
+    "admit_ms": "Délai après libération jusqu’au début du service suivant",
+    "clock": "Durées en ns",
+    "all": "[effectif, médiane, P95, maximum] en ms actives",
+    "awake": "Requêtes sans anomalie détectée durant leur intervalle",
+    "windows": "Tranches de 30 secondes actives par instant de départ",
+    "first": "Premier événement SSE",
+    "soak": "Essai long uniquement, contrôle de 2 secondes exclu"
+  },
+  "boundary": [
+    [
+      4.7,
+      "completed",
+      "completed"
+    ],
+    [
+      30,
+      "completed",
+      "completed"
+    ],
+    [
+      59.99,
+      "completed",
+      "completed"
+    ],
+    [
+      60,
+      "expired",
+      "fenced"
+    ],
+    [
+      61,
+      "expired",
+      "fenced"
+    ],
+    [
+      301,
+      "expired",
+      "fenced"
+    ]
+  ],
+  "natural": [
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502165542,
+        "continuous": 502161917,
+        "wall": 502169000,
+        "sleep": -3625,
+        "adjustment": 7083,
+        "span": 11584
+      },
+      "admit_ms": 8.939
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502113625,
+        "continuous": 502113395,
+        "wall": 502118000,
+        "sleep": -230,
+        "adjustment": 4605,
+        "span": 9375
+      },
+      "admit_ms": 7.891
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502143000,
+        "continuous": 502141958,
+        "wall": 502147000,
+        "sleep": -1042,
+        "adjustment": 5042,
+        "span": 9417
+      },
+      "admit_ms": 7.765
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502119000,
+        "continuous": 502118437,
+        "wall": 502124000,
+        "sleep": -563,
+        "adjustment": 5563,
+        "span": 9458
+      },
+      "admit_ms": 8.871
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502153625,
+        "continuous": 502151458,
+        "wall": 502158000,
+        "sleep": -2167,
+        "adjustment": 6542,
+        "span": 10833
+      },
+      "admit_ms": 7.695
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502155292,
+        "continuous": 502153771,
+        "wall": 502160000,
+        "sleep": -1521,
+        "adjustment": 6229,
+        "span": 10208
+      },
+      "admit_ms": 7.96
+    },
+    {
+      "clock": {
+        "kind": "sleep",
+        "uptime": 1909612208,
+        "continuous": 6440486916,
+        "wall": 6440543000,
+        "sleep": 4530874708,
+        "adjustment": 56084,
+        "span": 15749
+      },
+      "admit_ms": 4.517
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502175542,
+        "continuous": 502173125,
+        "wall": 502179000,
+        "sleep": -2417,
+        "adjustment": 5875,
+        "span": 10416
+      },
+      "admit_ms": 7.729
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502159833,
+        "continuous": 502158062,
+        "wall": 502164000,
+        "sleep": -1771,
+        "adjustment": 5938,
+        "span": 11875
+      },
+      "admit_ms": 7.864
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502103875,
+        "continuous": 502103458,
+        "wall": 502109000,
+        "sleep": -417,
+        "adjustment": 5542,
+        "span": 8583
+      },
+      "admit_ms": 8.019
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502111333,
+        "continuous": 502110000,
+        "wall": 502116000,
+        "sleep": -1333,
+        "adjustment": 6000,
+        "span": 10166
+      },
+      "admit_ms": 8.401
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501983958,
+        "continuous": 501980062,
+        "wall": 501987000,
+        "sleep": -3896,
+        "adjustment": 6938,
+        "span": 15459
+      },
+      "admit_ms": 8.792
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502129500,
+        "continuous": 502129458,
+        "wall": 502134000,
+        "sleep": -42,
+        "adjustment": 4542,
+        "span": 9833
+      },
+      "admit_ms": 8.512
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502127041,
+        "continuous": 502126083,
+        "wall": 502132000,
+        "sleep": -958,
+        "adjustment": 5917,
+        "span": 9666
+      },
+      "admit_ms": 7.838
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502111458,
+        "continuous": 502110896,
+        "wall": 502115000,
+        "sleep": -562,
+        "adjustment": 4104,
+        "span": 8626
+      },
+      "admit_ms": 8.475
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502141041,
+        "continuous": 502139104,
+        "wall": 502145000,
+        "sleep": -1937,
+        "adjustment": 5896,
+        "span": 10542
+      },
+      "admit_ms": 6.983
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500145667,
+        "continuous": 500144791,
+        "wall": 500150000,
+        "sleep": -876,
+        "adjustment": 5209,
+        "span": 10833
+      },
+      "admit_ms": 5.779
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502012291,
+        "continuous": 502011437,
+        "wall": 502016000,
+        "sleep": -854,
+        "adjustment": 4563,
+        "span": 9709
+      },
+      "admit_ms": 8.502
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502099666,
+        "continuous": 502099166,
+        "wall": 502104000,
+        "sleep": -500,
+        "adjustment": 4834,
+        "span": 8750
+      },
+      "admit_ms": 8.834
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502112167,
+        "continuous": 502112437,
+        "wall": 502116000,
+        "sleep": 270,
+        "adjustment": 3563,
+        "span": 9209
+      },
+      "admit_ms": 8.922
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502096458,
+        "continuous": 502095854,
+        "wall": 502101000,
+        "sleep": -604,
+        "adjustment": 5146,
+        "span": 8709
+      },
+      "admit_ms": 8.458
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502113541,
+        "continuous": 502112229,
+        "wall": 502118000,
+        "sleep": -1312,
+        "adjustment": 5771,
+        "span": 10208
+      },
+      "admit_ms": 8.753
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502096208,
+        "continuous": 502096104,
+        "wall": 502100000,
+        "sleep": -104,
+        "adjustment": 3896,
+        "span": 9376
+      },
+      "admit_ms": 8.726
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502107000,
+        "continuous": 502105624,
+        "wall": 502111000,
+        "sleep": -1376,
+        "adjustment": 5376,
+        "span": 10583
+      },
+      "admit_ms": 8.326
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502104458,
+        "continuous": 502103583,
+        "wall": 502108000,
+        "sleep": -875,
+        "adjustment": 4417,
+        "span": 8417
+      },
+      "admit_ms": 9.183
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502095667,
+        "continuous": 502094937,
+        "wall": 502100000,
+        "sleep": -730,
+        "adjustment": 5063,
+        "span": 8291
+      },
+      "admit_ms": 8.142
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502098584,
+        "continuous": 502097875,
+        "wall": 502103000,
+        "sleep": -709,
+        "adjustment": 5125,
+        "span": 8083
+      },
+      "admit_ms": 8.62
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502122292,
+        "continuous": 502120917,
+        "wall": 502126000,
+        "sleep": -1375,
+        "adjustment": 5083,
+        "span": 9416
+      },
+      "admit_ms": 8.079
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502101458,
+        "continuous": 502100270,
+        "wall": 502106000,
+        "sleep": -1188,
+        "adjustment": 5730,
+        "span": 8709
+      },
+      "admit_ms": 9.248
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502086666,
+        "continuous": 502086437,
+        "wall": 502091000,
+        "sleep": -229,
+        "adjustment": 4563,
+        "span": 6707
+      },
+      "admit_ms": 7.857
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502100250,
+        "continuous": 502099604,
+        "wall": 502104000,
+        "sleep": -646,
+        "adjustment": 4396,
+        "span": 7792
+      },
+      "admit_ms": 9.409
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500854250,
+        "continuous": 500853042,
+        "wall": 500858000,
+        "sleep": -1208,
+        "adjustment": 4958,
+        "span": 9000
+      },
+      "admit_ms": 8.445
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502124125,
+        "continuous": 502122416,
+        "wall": 502128000,
+        "sleep": -1709,
+        "adjustment": 5584,
+        "span": 11417
+      },
+      "admit_ms": 8.769
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502139500,
+        "continuous": 502138646,
+        "wall": 502144000,
+        "sleep": -854,
+        "adjustment": 5354,
+        "span": 9626
+      },
+      "admit_ms": 8.636
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502104333,
+        "continuous": 502104104,
+        "wall": 502108000,
+        "sleep": -229,
+        "adjustment": 3896,
+        "span": 8374
+      },
+      "admit_ms": 8.753
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502113917,
+        "continuous": 502113333,
+        "wall": 502118000,
+        "sleep": -584,
+        "adjustment": 4667,
+        "span": 8000
+      },
+      "admit_ms": 9.136
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502101750,
+        "continuous": 502101145,
+        "wall": 502106000,
+        "sleep": -605,
+        "adjustment": 4855,
+        "span": 9125
+      },
+      "admit_ms": 8.735
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502099041,
+        "continuous": 502098604,
+        "wall": 502104000,
+        "sleep": -437,
+        "adjustment": 5396,
+        "span": 8376
+      },
+      "admit_ms": 8.863
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501655834,
+        "continuous": 501655187,
+        "wall": 501660000,
+        "sleep": -647,
+        "adjustment": 4813,
+        "span": 9542
+      },
+      "admit_ms": 9.185
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502083875,
+        "continuous": 502083291,
+        "wall": 502088000,
+        "sleep": -584,
+        "adjustment": 4709,
+        "span": 7333
+      },
+      "admit_ms": 6.384
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502099875,
+        "continuous": 502099437,
+        "wall": 502104000,
+        "sleep": -438,
+        "adjustment": 4563,
+        "span": 8375
+      },
+      "admit_ms": 6.513
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502109542,
+        "continuous": 502109125,
+        "wall": 502114000,
+        "sleep": -417,
+        "adjustment": 4875,
+        "span": 8000
+      },
+      "admit_ms": 6.224
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502077208,
+        "continuous": 502076937,
+        "wall": 502081000,
+        "sleep": -271,
+        "adjustment": 4063,
+        "span": 6791
+      },
+      "admit_ms": 5.626
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502116708,
+        "continuous": 502115833,
+        "wall": 502121000,
+        "sleep": -875,
+        "adjustment": 5167,
+        "span": 8584
+      },
+      "admit_ms": 8.992
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500367125,
+        "continuous": 500365896,
+        "wall": 500371000,
+        "sleep": -1229,
+        "adjustment": 5104,
+        "span": 8958
+      },
+      "admit_ms": 8.695
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501243125,
+        "continuous": 501242374,
+        "wall": 501247000,
+        "sleep": -751,
+        "adjustment": 4626,
+        "span": 7917
+      },
+      "admit_ms": 6.692
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502251875,
+        "continuous": 502245625,
+        "wall": 502255000,
+        "sleep": -6250,
+        "adjustment": 9375,
+        "span": 20168
+      },
+      "admit_ms": 10.182
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502149625,
+        "continuous": 502147833,
+        "wall": 502153000,
+        "sleep": -1792,
+        "adjustment": 5167,
+        "span": 14167
+      },
+      "admit_ms": 9.705
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502135875,
+        "continuous": 502137229,
+        "wall": 502141000,
+        "sleep": 1354,
+        "adjustment": 3771,
+        "span": 12875
+      },
+      "admit_ms": 10.187
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502168458,
+        "continuous": 502170187,
+        "wall": 502174000,
+        "sleep": 1729,
+        "adjustment": 3813,
+        "span": 19209
+      },
+      "admit_ms": 10.312
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502128333,
+        "continuous": 502127750,
+        "wall": 502133000,
+        "sleep": -583,
+        "adjustment": 5250,
+        "span": 10166
+      },
+      "admit_ms": 9.533
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502133291,
+        "continuous": 502132999,
+        "wall": 502138000,
+        "sleep": -292,
+        "adjustment": 5001,
+        "span": 9833
+      },
+      "admit_ms": 8.922
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502169625,
+        "continuous": 502167521,
+        "wall": 502174000,
+        "sleep": -2104,
+        "adjustment": 6479,
+        "span": 13626
+      },
+      "admit_ms": 9.897
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502294291,
+        "continuous": 502284958,
+        "wall": 502299000,
+        "sleep": -9333,
+        "adjustment": 14042,
+        "span": 35083
+      },
+      "admit_ms": 10.01
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500914959,
+        "continuous": 500913312,
+        "wall": 500919000,
+        "sleep": -1647,
+        "adjustment": 5688,
+        "span": 14541
+      },
+      "admit_ms": 9.252
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502141917,
+        "continuous": 502139667,
+        "wall": 502146000,
+        "sleep": -2250,
+        "adjustment": 6333,
+        "span": 15250
+      },
+      "admit_ms": 10.369
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502125833,
+        "continuous": 502125625,
+        "wall": 502130000,
+        "sleep": -208,
+        "adjustment": 4375,
+        "span": 11333
+      },
+      "admit_ms": 9.652
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501311458,
+        "continuous": 501305666,
+        "wall": 501316000,
+        "sleep": -5792,
+        "adjustment": 10334,
+        "span": 24917
+      },
+      "admit_ms": 8.719
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501275083,
+        "continuous": 501275583,
+        "wall": 501279000,
+        "sleep": 500,
+        "adjustment": 3417,
+        "span": 14833
+      },
+      "admit_ms": 9.237
+    },
+    {
+      "clock": {
+        "kind": "sleep",
+        "uptime": 1761984375,
+        "continuous": 6482738166,
+        "wall": 6482793000,
+        "sleep": 4720753791,
+        "adjustment": 54834,
+        "span": 14333
+      },
+      "admit_ms": 3.521
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502123625,
+        "continuous": 502122583,
+        "wall": 502127000,
+        "sleep": -1042,
+        "adjustment": 4417,
+        "span": 8917
+      },
+      "admit_ms": 10.511
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500695791,
+        "continuous": 500695187,
+        "wall": 500701000,
+        "sleep": -604,
+        "adjustment": 5813,
+        "span": 12291
+      },
+      "admit_ms": 10.483
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501355375,
+        "continuous": 501355208,
+        "wall": 501360000,
+        "sleep": -167,
+        "adjustment": 4792,
+        "span": 9583
+      },
+      "admit_ms": 10.618
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502133459,
+        "continuous": 502134083,
+        "wall": 502137000,
+        "sleep": 624,
+        "adjustment": 2917,
+        "span": 13001
+      },
+      "admit_ms": 10.134
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502096500,
+        "continuous": 502096937,
+        "wall": 502101000,
+        "sleep": 437,
+        "adjustment": 4063,
+        "span": 9208
+      },
+      "admit_ms": 6.234
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502139834,
+        "continuous": 502137583,
+        "wall": 502144000,
+        "sleep": -2251,
+        "adjustment": 6417,
+        "span": 11500
+      },
+      "admit_ms": 9.417
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502153791,
+        "continuous": 502151500,
+        "wall": 502158000,
+        "sleep": -2291,
+        "adjustment": 6500,
+        "span": 12000
+      },
+      "admit_ms": 9.592
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502152292,
+        "continuous": 502150562,
+        "wall": 502157000,
+        "sleep": -1730,
+        "adjustment": 6438,
+        "span": 12542
+      },
+      "admit_ms": 10.145
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502118083,
+        "continuous": 502116958,
+        "wall": 502122000,
+        "sleep": -1125,
+        "adjustment": 5042,
+        "span": 9917
+      },
+      "admit_ms": 8.533
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501314708,
+        "continuous": 501314187,
+        "wall": 501319000,
+        "sleep": -521,
+        "adjustment": 4813,
+        "span": 9625
+      },
+      "admit_ms": 11.511
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502113959,
+        "continuous": 502112979,
+        "wall": 502118000,
+        "sleep": -980,
+        "adjustment": 5021,
+        "span": 9041
+      },
+      "admit_ms": 8.854
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502175583,
+        "continuous": 502174353,
+        "wall": 502180000,
+        "sleep": -1230,
+        "adjustment": 5647,
+        "span": 15625
+      },
+      "admit_ms": 9.403
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502152000,
+        "continuous": 502149333,
+        "wall": 502156000,
+        "sleep": -2667,
+        "adjustment": 6667,
+        "span": 11833
+      },
+      "admit_ms": 9.883
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501897542,
+        "continuous": 501895812,
+        "wall": 501901000,
+        "sleep": -1730,
+        "adjustment": 5188,
+        "span": 11125
+      },
+      "admit_ms": 10.928
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502121834,
+        "continuous": 502121458,
+        "wall": 502125000,
+        "sleep": -376,
+        "adjustment": 3542,
+        "span": 9833
+      },
+      "admit_ms": 10.438
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502099416,
+        "continuous": 502098979,
+        "wall": 502104000,
+        "sleep": -437,
+        "adjustment": 5021,
+        "span": 7876
+      },
+      "admit_ms": 9.58
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502121917,
+        "continuous": 502121146,
+        "wall": 502125000,
+        "sleep": -771,
+        "adjustment": 3854,
+        "span": 10208
+      },
+      "admit_ms": 8.581
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502101667,
+        "continuous": 502100916,
+        "wall": 502106000,
+        "sleep": -751,
+        "adjustment": 5084,
+        "span": 8417
+      },
+      "admit_ms": 9.491
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502145125,
+        "continuous": 502144750,
+        "wall": 502149000,
+        "sleep": -375,
+        "adjustment": 4250,
+        "span": 9250
+      },
+      "admit_ms": 9.797
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502098125,
+        "continuous": 502097666,
+        "wall": 502103000,
+        "sleep": -459,
+        "adjustment": 5334,
+        "span": 7833
+      },
+      "admit_ms": 9.313
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 501406958,
+        "continuous": 501405479,
+        "wall": 501411000,
+        "sleep": -1479,
+        "adjustment": 5521,
+        "span": 10208
+      },
+      "admit_ms": 9.662
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502143584,
+        "continuous": 502143542,
+        "wall": 502147000,
+        "sleep": -42,
+        "adjustment": 3458,
+        "span": 9584
+      },
+      "admit_ms": 9.269
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502098041,
+        "continuous": 502097354,
+        "wall": 502102000,
+        "sleep": -687,
+        "adjustment": 4646,
+        "span": 8458
+      },
+      "admit_ms": 9.877
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502096542,
+        "continuous": 502096395,
+        "wall": 502101000,
+        "sleep": -147,
+        "adjustment": 4605,
+        "span": 8625
+      },
+      "admit_ms": 9.756
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502134167,
+        "continuous": 502133354,
+        "wall": 502138000,
+        "sleep": -813,
+        "adjustment": 4646,
+        "span": 10958
+      },
+      "admit_ms": 10.653
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500974916,
+        "continuous": 500974396,
+        "wall": 500979000,
+        "sleep": -520,
+        "adjustment": 4604,
+        "span": 10876
+      },
+      "admit_ms": 8.929
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502100291,
+        "continuous": 502099354,
+        "wall": 502104000,
+        "sleep": -937,
+        "adjustment": 4646,
+        "span": 7625
+      },
+      "admit_ms": 9.288
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 500672750,
+        "continuous": 500672062,
+        "wall": 500676000,
+        "sleep": -688,
+        "adjustment": 3938,
+        "span": 8542
+      },
+      "admit_ms": 9.735
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502097625,
+        "continuous": 502097229,
+        "wall": 502101000,
+        "sleep": -396,
+        "adjustment": 3771,
+        "span": 8291
+      },
+      "admit_ms": 10.956
+    },
+    {
+      "clock": {
+        "kind": "normal",
+        "uptime": 502093959,
+        "continuous": 502093187,
+        "wall": 502098000,
+        "sleep": -772,
+        "adjustment": 4813,
+        "span": 7292
+      },
+      "admit_ms": 9.59
+    }
+  ],
+  "soak": {
+    "clock": {
+      "kind": "sleep",
+      "uptime": 120316663000,
+      "continuous": 139241981708,
+      "wall": 139243128000,
+      "sleep": 18925318708,
+      "adjustment": 1146292,
+      "span": 3500
+    },
+    "status": {
+      "200": 2535
+    },
+    "invalid": 0,
+    "calls": 2535,
+    "notifications": 2534,
+    "fallbacks": 6542,
+    "http": {
+      "all": [
+        1267,
+        358.8,
+        448.41,
+        4801.3
+      ],
+      "awake": [
+        1248,
+        357.84,
+        444.82,
+        469
+      ],
+      "windows": [
+        [
+          317,
+          355.14,
+          451.81,
+          2980.39
+        ],
+        [
+          315,
+          351.31,
+          446,
+          4801.3
+        ],
+        [
+          319,
+          368.53,
+          431.8,
+          2293.57
+        ],
+        [
+          316,
+          353.87,
+          453.38,
+          2221.88
+        ]
+      ]
+    },
+    "sse": {
+      "all": [
+        1268,
+        343.36,
+        413.66,
+        4811.43
+      ],
+      "awake": [
+        1255,
+        343.06,
+        410.59,
+        2962.46
+      ],
+      "windows": [
+        [
+          317,
+          345.45,
+          402.77,
+          2894.47
+        ],
+        [
+          317,
+          347.6,
+          412.57,
+          2823.51
+        ],
+        [
+          315,
+          338.33,
+          417.81,
+          2296.25
+        ],
+        [
+          319,
+          341.62,
+          416.74,
+          4811.43
+        ]
+      ]
+    },
+    "first": {
+      "all": [
+        1268,
+        330.09,
+        399.7,
+        4797.44
+      ],
+      "awake": [
+        1255,
+        329.57,
+        396.48,
+        2949.11
+      ],
+      "windows": [
+        [
+          317,
+          331.66,
+          389.2,
+          2884.03
+        ],
+        [
+          317,
+          333.31,
+          397.78,
+          2811.31
+        ],
+        [
+          315,
+          325.99,
+          402.82,
+          2238.4
+        ],
+        [
+          319,
+          328.91,
+          403.36,
+          4797.44
+        ]
+      ]
+    },
+    "jobs": 0
+  }
+}

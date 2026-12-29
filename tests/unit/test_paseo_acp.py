@@ -352,6 +352,7 @@ async def test_on_demand_read_feeds_the_model_and_stays_out_of_the_client(tmp_pa
     )
     # regression: the server deduplicates by correlation_id, so each inference
     # in an on-demand turn must carry a distinct one (else duplicate_request 409).
+    assert captured[0]["max_tokens"] == 16384
     assert captured[0]["correlation_id"] != captured[1]["correlation_id"]
     assert captured[0]["correlation_id"].startswith("paseo_")
     chunks = [
@@ -416,3 +417,78 @@ async def test_on_demand_read_without_capability_is_reported(tmp_path: Path) -> 
         m["role"] == "user" and "fs.readTextFile non déclarée" in m["content"] for m in second
     )
     assert fake.calls == []
+
+
+async def test_partial_answer_waits_for_explicit_continuation():
+    calls = []
+    sent = []
+    partial = "Texte incomplet [[read: secret.md]]"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        assert request.headers["X-CortexMux-Partial"] == "1"
+        if len(calls) == 1:
+            return httpx.Response(
+                422,
+                json={
+                    "partial_content": partial,
+                    "audit": {
+                        "terminal": "output_truncated",
+                        "finish_reason": "length",
+                        "identity_verified": True,
+                        "max_tokens": 16384,
+                    },
+                },
+            )
+        return httpx.Response(200, json={"choices": [{"message": {"content": "La suite."}}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        b = Bridge(client, send=lambda **fields: sent.append(fields))
+        b.session = "session"
+        b.model = "qwen"
+        b.bindings = {"qwen": "binding"}
+        first = await ask(b, sent, b.session, "Début")
+        assert partial in first and "Continue" in first and len(calls) == 1
+        assert sent[-1]["result"]["stopReason"] == "max_tokens"
+        assert "La suite." in await ask(b, sent, b.session, "Continue")
+        assert calls[1]["messages"][-2] == {"role": "assistant", "content": partial}
+        assert calls[0]["correlation_id"] != calls[1]["correlation_id"]
+
+
+async def test_live_budget_is_selected_by_gateway():
+    requests = []
+
+    def handler(request):
+        if request.method == "GET":
+            return httpx.Response(
+                200,
+                json={
+                    "data": [
+                        dict(
+                            id="qwen",
+                            provider="mlx_vlm",
+                            operations=["chat"],
+                            binding_id="b",
+                            physical_model="test",
+                        )
+                    ],
+                    "capabilities": {
+                        "qwen": {
+                            "default_max_tokens": 23456,
+                            "chat_messages": 4096,
+                            "text_body_bytes": 8388608,
+                        }
+                    },
+                },
+            )
+        requests.append(json.loads(request.content))
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "OK"}}], "audit": {"max_tokens": 23456}}
+        )
+
+    sent = []
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        b = Bridge(client, send=lambda **fields: sent.append(fields))
+        session = await open_session(b, sent, root=None, read_declared=False)
+        await ask(b, sent, session, "a" * 210000)
+        assert len(requests) == 1 and "max_tokens" not in requests[0]

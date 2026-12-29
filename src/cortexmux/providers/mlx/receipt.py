@@ -18,8 +18,15 @@ class Receipt:
     metadata: dict[str, Any] = field(default_factory=dict)
     private: dict[str, Any] = field(default_factory=dict, repr=False)
 
+    queue_timeout_seconds: float | None = None
+    inference_timeout_seconds: float | None = None
+    response_bytes: int = 2_000_000
+    allow_partial: bool = False
+    partial_content: str | None = field(default=None, repr=False)
+
     def observe(self, data: dict[str, Any], payload: dict[str, Any]) -> None:
         """Validate reported identity before any provider can supply a default."""
+        self.partial_content = None
         if data.get("model") != self.expected:
             self.metadata["identity_verified"] = False
             raise ProviderResponseError("Missing or unexpected physical model.")
@@ -56,6 +63,19 @@ class Receipt:
                     isinstance(msg.get(k), str) and msg[k].strip()
                     for k in ("reasoning", "reasoning_content")
                 )
+                content = msg.get("content")
+                if (
+                    self.allow_partial
+                    and finish == "length"
+                    and msg.get("role") == "assistant"
+                    and not msg.get("tool_calls")
+                    and not msg.get("function_call")
+                    and isinstance(content, str)
+                    and content.strip()
+                    and "<think>" not in content.lower()
+                    and "[think]" not in content.lower()
+                ):
+                    self.partial_content = content
                 if self.capture:
                     self.private = {
                         "messages": payload.get("messages"),

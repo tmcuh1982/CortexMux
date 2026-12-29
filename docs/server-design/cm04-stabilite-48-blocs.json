@@ -1,0 +1,210 @@
+{
+  "unite": "ms",
+  "mesures": [
+    "médiane",
+    "P95"
+  ],
+  "comparaison": [
+    "lecture unique",
+    "deux temps"
+  ],
+  "blocs_par_version": 24,
+  "tours_par_bloc": 32,
+  "concurrents": 24,
+  "tour_diagnostic": "indexé à partir de zéro",
+  "reference": {
+    "compared": 768,
+    "dropped": 0,
+    "unavailable": 0,
+    "inconsistent": 0,
+    "empty": 0,
+    "failures": [],
+    "winner": [
+      35.174,
+      81.236
+    ],
+    "winner_sql": [
+      1.373,
+      1.762
+    ],
+    "lock": [
+      29.884,
+      74.591
+    ],
+    "prior_sql": [
+      9.66,
+      23.169
+    ],
+    "all": [
+      33.233,
+      72.393
+    ],
+    "post": [
+      1.313,
+      1.644
+    ],
+    "tail": {
+      "p99": 93.383,
+      "maximum": 1946.964,
+      "over_2s": 0
+    },
+    "batches": [
+      [
+        36.829,
+        84.733
+      ],
+      [
+        35.174,
+        78.955
+      ],
+      [
+        33.722,
+        76.229
+      ]
+    ]
+  },
+  "optimized": {
+    "compared": 767,
+    "dropped": 0,
+    "unavailable": 0,
+    "inconsistent": 0,
+    "empty": 0,
+    "failures": [
+      {
+        "block": 23,
+        "turn": 27,
+        "reason": "stale_at_claim",
+        "rows": 256,
+        "history": 27,
+        "age_ms": 6765.647,
+        "elapsed_ms": 1880.332,
+        "publish_ms": 0,
+        "valid_since_ms": 3.849,
+        "entry_error_ms": 0.989
+      }
+    ],
+    "winner": [
+      33.475,
+      77.753
+    ],
+    "winner_sql": [
+      1.546,
+      1.957
+    ],
+    "lock": [
+      27.584,
+      71.174
+    ],
+    "prior_sql": [
+      8.279,
+      21.127
+    ],
+    "all": [
+      32.745,
+      71.606
+    ],
+    "post": [
+      1.359,
+      1.714
+    ],
+    "tail": {
+      "p99": 88.959,
+      "maximum": 1878.824,
+      "over_2s": 0
+    },
+    "batches": [
+      [
+        33.567,
+        81.271
+      ],
+      [
+        33.478,
+        78.097
+      ],
+      [
+        32.397,
+        75.306
+      ]
+    ]
+  },
+  "winner": [
+    {
+      "faster": 19,
+      "pairs": 24,
+      "mean": -3.272,
+      "interval": [
+        -5.73,
+        -0.558
+      ]
+    },
+    {
+      "faster": 15,
+      "pairs": 24,
+      "mean": -1.838,
+      "interval": [
+        -6.235,
+        2.361
+      ]
+    }
+  ],
+  "winner_sql": [
+    {
+      "faster": 0,
+      "pairs": 24,
+      "mean": 0.181,
+      "interval": [
+        0.158,
+        0.204
+      ]
+    },
+    {
+      "faster": 0,
+      "pairs": 24,
+      "mean": 0.208,
+      "interval": [
+        0.179,
+        0.235
+      ]
+    }
+  ],
+  "prior_sql": [
+    {
+      "faster": 18,
+      "pairs": 24,
+      "mean": -1.573,
+      "interval": [
+        -2.349,
+        -0.807
+      ]
+    },
+    {
+      "faster": 20,
+      "pairs": 24,
+      "mean": -1.967,
+      "interval": [
+        -2.981,
+        -1.066
+      ]
+    }
+  ],
+  "all": [
+    {
+      "faster": 18,
+      "pairs": 24,
+      "mean": -0.459,
+      "interval": [
+        -0.781,
+        -0.131
+      ]
+    },
+    {
+      "faster": 15,
+      "pairs": 24,
+      "mean": -0.616,
+      "interval": [
+        -2.045,
+        0.965
+      ]
+    }
+  ]
+}

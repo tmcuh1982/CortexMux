@@ -1,0 +1,344 @@
+{
+  "legende": {
+    "clean": "sans abandon",
+    "early": "retrait anticipé, abandons moins prioritaires",
+    "expiry": "retrait différé jusqu’à expiration, abandons moins prioritaires",
+    "head": "retrait anticipé, abandons en tête à priorité égale",
+    "waits": "délai jusqu’au début du service simulé",
+    "claims": "toutes les prises de verrou pour admission, tentatives infructueuses incluses",
+    "winning": "attribution gagnante",
+    "drain": "durée du nettoyage de 128 lignes",
+    "format": "[effectif, médiane en ms, P95 en ms]",
+    "awake": "paires de blocs sans anomalie d’horloge détectée",
+    "interval_ms": "intervalle descriptif à 95 %, 5 000 rééchantillonnages de paires",
+    "overlapping": "services commencés avant la fin du nettoyage"
+  },
+  "arrivees": {
+    "failures": [],
+    "clean": {
+      "removed": 0,
+      "overlapping": 0,
+      "compared": 39,
+      "unavailable": 249,
+      "reasons": {
+        "Nonuniform waiting budget": 248,
+        "awaiting_fresh_sample": 1
+      },
+      "clocks": {
+        "normal": 11,
+        "sleep": 1
+      },
+      "completed": 12,
+      "waits": [
+        288,
+        832.345,
+        1807.625
+      ],
+      "claims": [
+        2316,
+        1.668,
+        26.952
+      ],
+      "winning": [
+        288,
+        2.708,
+        26.5
+      ],
+      "drain": [
+        12,
+        0,
+        0
+      ],
+      "normal_blocks": 11,
+      "awake_p95_ms": 1562.747
+    },
+    "early": {
+      "removed": 1536,
+      "overlapping": 42,
+      "compared": 0,
+      "unavailable": 288,
+      "reasons": {
+        "project_missing": 42,
+        "Nonuniform waiting budget": 246
+      },
+      "clocks": {
+        "normal": 12
+      },
+      "completed": 12,
+      "waits": [
+        288,
+        799.01,
+        1553.881
+      ],
+      "claims": [
+        2329,
+        1.654,
+        25.744
+      ],
+      "winning": [
+        288,
+        2.904,
+        22.859
+      ],
+      "drain": [
+        12,
+        250.286,
+        357.164
+      ],
+      "normal_blocks": 12,
+      "awake_p95_ms": 1553.881
+    },
+    "expiry": {
+      "removed": 0,
+      "overlapping": 0,
+      "compared": 0,
+      "unavailable": 288,
+      "reasons": {
+        "project_missing": 288
+      },
+      "clocks": {
+        "normal": 12
+      },
+      "completed": 12,
+      "waits": [
+        288,
+        812.453,
+        1574.526
+      ],
+      "claims": [
+        2391,
+        2.169,
+        24.426
+      ],
+      "winning": [
+        288,
+        3.388,
+        20.605
+      ],
+      "drain": [
+        12,
+        0,
+        0
+      ],
+      "normal_blocks": 12,
+      "awake_p95_ms": 1574.526
+    },
+    "early_minus_clean_awake": {
+      "pairs": 11,
+      "delta_ms": -5.575,
+      "interval_ms": [
+        -139.232,
+        107.744
+      ]
+    },
+    "early_minus_clean_waits": {
+      "pairs": 12,
+      "faster": 4,
+      "delta_ms": -253.745,
+      "interval_ms": [
+        -1832.865,
+        82.53
+      ]
+    },
+    "early_minus_clean_winning": {
+      "pairs": 12,
+      "faster": 9,
+      "delta_ms": -3.641,
+      "interval_ms": [
+        -7.714,
+        3.913
+      ]
+    },
+    "early_minus_expiry_awake": {
+      "pairs": 12,
+      "delta_ms": -20.645,
+      "interval_ms": [
+        -157.616,
+        68.933
+      ]
+    },
+    "early_minus_expiry_waits": {
+      "pairs": 12,
+      "faster": 7,
+      "delta_ms": -20.645,
+      "interval_ms": [
+        -157.616,
+        68.933
+      ]
+    },
+    "early_minus_expiry_winning": {
+      "pairs": 12,
+      "faster": 6,
+      "delta_ms": 2.255,
+      "interval_ms": [
+        -2.841,
+        8.428
+      ]
+    }
+  },
+  "preinscrites": {
+    "failures": [
+      {
+        "cycle": 3,
+        "scenario": "clean",
+        "mode": "clean",
+        "capacity_errors": 1
+      }
+    ],
+    "clean": {
+      "removed": 0,
+      "overlapping": 0,
+      "compared": 264,
+      "unavailable": 0,
+      "reasons": {},
+      "clocks": {
+        "normal": 11
+      },
+      "completed": 11,
+      "waits": [
+        264,
+        886.975,
+        1566.977
+      ],
+      "claims": [
+        2323,
+        2.002,
+        31.718
+      ],
+      "winning": [
+        264,
+        2.879,
+        22.566
+      ],
+      "drain": [
+        11,
+        0,
+        0
+      ],
+      "normal_blocks": 11,
+      "awake_p95_ms": 1566.977
+    },
+    "early": {
+      "removed": 1536,
+      "overlapping": 40,
+      "compared": 248,
+      "unavailable": 40,
+      "reasons": {
+        "project_missing": 39,
+        "awaiting_fresh_sample": 1
+      },
+      "clocks": {
+        "normal": 11,
+        "sleep": 1
+      },
+      "completed": 12,
+      "waits": [
+        288,
+        924.872,
+        2733.756
+      ],
+      "claims": [
+        2502,
+        2.825,
+        38.61
+      ],
+      "winning": [
+        288,
+        3.076,
+        36.029
+      ],
+      "drain": [
+        12,
+        251.496,
+        1176.965
+      ],
+      "normal_blocks": 11,
+      "awake_p95_ms": 1614.287
+    },
+    "head": {
+      "removed": 1536,
+      "overlapping": 0,
+      "compared": 288,
+      "unavailable": 0,
+      "reasons": {},
+      "clocks": {
+        "normal": 12
+      },
+      "completed": 12,
+      "waits": [
+        288,
+        1108.955,
+        1909.964
+      ],
+      "claims": [
+        3188,
+        1.811,
+        30.735
+      ],
+      "winning": [
+        288,
+        3.066,
+        20.07
+      ],
+      "drain": [
+        12,
+        240.899,
+        306.892
+      ],
+      "normal_blocks": 12,
+      "awake_p95_ms": 1909.964
+    },
+    "early_minus_clean_awake": {
+      "pairs": 10,
+      "delta_ms": 19.918,
+      "interval_ms": [
+        -47.286,
+        122.098
+      ]
+    },
+    "early_minus_clean_waits": {
+      "pairs": 11,
+      "faster": 4,
+      "delta_ms": 1274.748,
+      "interval_ms": [
+        -28.659,
+        1965.572
+      ]
+    },
+    "early_minus_clean_winning": {
+      "pairs": 11,
+      "faster": 4,
+      "delta_ms": 9.895,
+      "interval_ms": [
+        2.943,
+        20.356
+      ]
+    },
+    "early_minus_head_awake": {
+      "pairs": 11,
+      "delta_ms": -297.603,
+      "interval_ms": [
+        -406.116,
+        -114.406
+      ]
+    },
+    "early_minus_head_waits": {
+      "pairs": 12,
+      "faster": 8,
+      "delta_ms": 823.792,
+      "interval_ms": [
+        -377.052,
+        1569.534
+      ]
+    },
+    "early_minus_head_winning": {
+      "pairs": 12,
+      "faster": 1,
+      "delta_ms": 15.96,
+      "interval_ms": [
+        7.934,
+        23.53
+      ]
+    }
+  }
+}

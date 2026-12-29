@@ -1,0 +1,216 @@
+{
+  "environnement": "Studio isolé, SQLite temporaire et service simulé",
+  "unites": "hold et recovery en ns, usage_ms en ms",
+  "essais": [
+    {
+      "cleanup": {
+        "scheduled": 1,
+        "removed": 1
+      },
+      "hold": {
+        "kind": "normal",
+        "uptime": 4033554375,
+        "continuous": 4033552000,
+        "wall": 4033588000,
+        "sleep": -2375,
+        "adjustment": 36000,
+        "span": 12917
+      },
+      "recovery": {
+        "kind": "normal",
+        "uptime": 3720416,
+        "continuous": 3721499,
+        "wall": 3721000,
+        "sleep": 1083,
+        "adjustment": -499,
+        "span": 16083
+      }
+    },
+    {
+      "cleanup": {
+        "scheduled": 1,
+        "removed": 1
+      },
+      "hold": {
+        "kind": "sleep",
+        "uptime": 5490448834,
+        "continuous": 16711501312,
+        "wall": 16711646000,
+        "sleep": 11221052478,
+        "adjustment": 144688,
+        "span": 9708
+      },
+      "recovery": {
+        "kind": "normal",
+        "uptime": 9693041,
+        "continuous": 9694771,
+        "wall": 9694000,
+        "sleep": 1730,
+        "adjustment": -771,
+        "span": 14124
+      }
+    },
+    {
+      "cleanup": {
+        "scheduled": 1,
+        "retry": 1,
+        "removed": 1
+      },
+      "hold": {
+        "kind": "normal",
+        "uptime": 6227702167,
+        "continuous": 6227699791,
+        "wall": 6227754000,
+        "sleep": -2376,
+        "adjustment": 54209,
+        "span": 8083
+      },
+      "recovery": {
+        "kind": "normal",
+        "uptime": 3497083,
+        "continuous": 3498438,
+        "wall": 3497000,
+        "sleep": 1355,
+        "adjustment": -1438,
+        "span": 11458
+      }
+    }
+  ],
+  "temoin": {
+    "order": [
+      "2",
+      "8",
+      "14",
+      "20",
+      "5",
+      "11",
+      "17",
+      "23",
+      "0",
+      "6",
+      "12",
+      "18",
+      "3",
+      "9",
+      "15",
+      "21",
+      "1",
+      "7",
+      "13",
+      "19",
+      "4",
+      "10",
+      "16",
+      "22"
+    ],
+    "cm04": [
+      [
+        "2",
+        "2"
+      ],
+      [
+        "5",
+        "5"
+      ],
+      [
+        "8",
+        "8"
+      ],
+      [
+        "11",
+        "11"
+      ],
+      [
+        "14",
+        "14"
+      ],
+      [
+        "17",
+        "17"
+      ],
+      [
+        "20",
+        "20"
+      ],
+      [
+        "23",
+        "23"
+      ],
+      [
+        "0",
+        "0"
+      ],
+      [
+        "18",
+        "18"
+      ],
+      [
+        "21",
+        "21"
+      ],
+      [
+        "6",
+        "3"
+      ],
+      [
+        "3",
+        "3"
+      ],
+      [
+        "12",
+        "9"
+      ],
+      [
+        "9",
+        "9"
+      ],
+      [
+        "15",
+        "15"
+      ],
+      [
+        "16",
+        "16"
+      ],
+      [
+        "19",
+        "19"
+      ],
+      [
+        "1",
+        "10"
+      ],
+      [
+        "13",
+        "10"
+      ],
+      [
+        "10",
+        "10"
+      ],
+      [
+        "22",
+        "22"
+      ],
+      [
+        "7",
+        "4"
+      ],
+      [
+        "4",
+        "4"
+      ]
+    ],
+    "usage_ms": {
+      "p:2": 510,
+      "p:5": 573,
+      "p:0": 468,
+      "p:3": 531,
+      "p:6": 594,
+      "p:1": 489,
+      "p:4": 552,
+      "p:7": 615
+    }
+  },
+  "comparaison": "Ordre SQLite, paires CM04 (choix, référence équitable) et service par projet identiques au témoin à chaque essai."
+}

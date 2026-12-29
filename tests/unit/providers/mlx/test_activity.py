@@ -208,3 +208,21 @@ def test_wait_mode_does_not_release_unknown_attempt(tmp_path: Path) -> None:
     queue._enter("two", "m", 1e11)
     with pytest.raises(ProviderCapacityError, match="reconciliation"):
         queue._claim("two", True)
+
+
+def test_wait_through_missing_probes_after_loading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = 1000.0
+    monkeypatch.setattr("cortexmux.queue.time.time", lambda: now)
+    queue = SQLiteQueue(QueueConfig(path=tmp_path / "q", activity_policy="wait"), "gpu")
+    queue._enter("request", "qwen", 1100)
+    for state in ("loading", "unknown", "unknown", "inference", "idle"):
+        assert queue._claim("request", True) == ""
+        queue._finish_probe("request", ServerSnapshot(activity=state))
+        token = queue._claim("request", True)
+        if state == "idle":
+            assert token
+        else:
+            assert token is None
+        now += 1.1

@@ -149,6 +149,8 @@ class Bridge:
         self._requester = requester
         self.session = ""
         self.history: list[dict[str, str]] = []
+        self.capabilities: dict[str, dict[str, int] | None] = {}
+        self.partial = False
         self.pending: asyncio.Task[None] | None = None
         self.ready = False
         self.model = ""
@@ -406,10 +408,12 @@ class Bridge:
                 },
             )
             return
+        self.capabilities = response.json().get("capabilities", {})
         self.bindings = bindings
         self.model = "qwen"
         self.session = uuid4().hex
         self.history = []
+        self.partial = False
         self._send(
             id=rid,
             result={
@@ -420,12 +424,18 @@ class Bridge:
 
     async def _infer(self, messages: list[dict[str, str]], cid: str) -> tuple[str, bool, int]:
         """One inference call; return ``(answer, truncated, token limit)``."""
+        limits = self.capabilities.get(self.model) or {}
+        budget = limits.get("default_max_tokens", 16384 if self.model == "qwen" else MAX_TOKENS)
         response = await self.client.post(
             "http://127.0.0.1:18787/v1/chat/completions",
-            headers={"X-CortexMux-App": "paseo-mini", "X-CortexMux-Agent": "paseo-acp"},
+            headers={
+                "X-CortexMux-App": "paseo-mini",
+                "X-CortexMux-Agent": "paseo-acp",
+                "X-CortexMux-Partial": "1",
+            },
             json={
                 "model": self.model,
-                "max_tokens": MAX_TOKENS,
+                **({} if self.model in self.capabilities else {"max_tokens": budget}),
                 "stream": False,
                 "binding_id": self.bindings[self.model],
                 "messages": messages,
@@ -442,16 +452,26 @@ class Bridge:
                 or audit.get("finish_reason") == "length"
                 or choices[0].get("finish_reason") == "length"
             ):
-                limit = audit.get("max_tokens", MAX_TOKENS)
+                limit = audit.get("max_tokens", budget)
                 if type(limit) is not int or limit < 1:
-                    limit = MAX_TOKENS
+                    limit = budget
+                partial = data.get("partial_content")
+                if (
+                    response.status_code == 422
+                    and audit.get("terminal") == "output_truncated"
+                    and audit.get("identity_verified") is True
+                    and audit.get("finish_reason") == "length"
+                    and isinstance(partial, str)
+                    and partial.strip()
+                ):
+                    return partial, True, limit
                 return "", True, limit
         response.raise_for_status()
         choice = response.json()["choices"][0]
         answer = choice["message"]["content"]
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError
-        return answer, False, MAX_TOKENS
+        return answer, False, audit.get("max_tokens") or budget
 
     async def _turn(self, rid: Any, text: str) -> None:
         # Each inference gets a fresh correlation id: the server deduplicates
@@ -472,10 +492,24 @@ class Bridge:
                 current_cid = cid
                 answer, truncated, limit = await self._infer(messages, cid)
                 if truncated:
-                    message = (
-                        f"Réponse tronquée : limite de {limit} tokens atteinte. "
-                        f"Réduisez la demande. Aucun renvoi automatique. Référence {cid}."
-                    )
+                    warning = f"Réponse tronquée à {limit} tokens."
+                    self.partial = bool(answer)
+                    if answer:
+                        # Keep the partial text out of the command and file-read parsers.
+                        self.history.extend(
+                            [
+                                {"role": "user", "content": text},
+                                {"role": "assistant", "content": answer},
+                            ]
+                        )
+                        message = (
+                            f"⚠️ {warning} Écrivez « Continue » pour obtenir la suite.\n\n" + answer
+                        )
+                    else:
+                        message = (
+                            f"{warning} Aucun texte disponible. Aucun renvoi automatique. "
+                            f"Référence {cid}."
+                        )
                     self._send(
                         method="session/update",
                         params={
@@ -512,6 +546,7 @@ class Bridge:
                         ),
                         answer,
                     )
+                self.partial = False
                 self.history = [
                     *self.history,
                     {"role": "user", "content": text},
@@ -623,11 +658,33 @@ class Bridge:
                 self._send(id=rid, error={"code": -32602, "message": "Texte uniquement."})
                 return
             text = "\n".join(b["text"] for b in blocks)
+            limits = self.capabilities.get(self.model) or {}
+            message_limit = limits.get("chat_messages", 128)
+            byte_limit = max(200_000, limits.get("text_body_bytes", 0) - 786_432)
+            if text.strip().casefold() == "continue" and self.partial:
+                text = (
+                    "Poursuis exactement là où ta réponse s'est arrêtée, "
+                    "sans répéter le texte déjà fourni."
+                )
+                # Only shorten context for an explicit continuation beyond the ACP limit.
+                while len(self.history) > 2 and (
+                    len(self.history) + 2 > message_limit
+                    or sum(len(m["content"].encode()) for m in self.history) > byte_limit - 200
+                ):
+                    del self.history[:2]
+                if sum(len(m["content"].encode()) for m in self.history) > byte_limit - 200:
+                    first, last = self.history
+                    first["content"] = (
+                        first["content"].encode()[: byte_limit // 2 - 200].decode(errors="ignore")
+                    )
+                    last["content"] = (
+                        last["content"].encode()[-(byte_limit // 2) :].decode(errors="ignore")
+                    )
             messages = [*self.history, {"role": "user", "content": text}]
             if (
                 not text.strip()
-                or len(messages) > 128
-                or sum(len(m["content"].encode()) for m in messages) > 200_000
+                or len(messages) + 1 > message_limit
+                or sum(len(m["content"].encode()) for m in messages) > byte_limit
             ):
                 self._send(
                     id=rid,

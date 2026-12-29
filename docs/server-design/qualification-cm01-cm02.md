@@ -304,3 +304,149 @@ Aucune charge injectée, aucun changement de service. Maintenir la file séquent
 **CM02 et D122.** Lecture du code installé dans runtime-087. Dans omlx/admin/routes.py, la construction de /api/activity appelle get_status du contrôleur mémoire. Quand celui-ci est actif, model_memory_max reprend ceiling_bytes issu de hard_limit et model_memory_used reprend current_bytes. Sans contrôleur actif, le chemin de secours utilise current_model_memory et final_ceiling. Dans process_memory_enforcer.py, la lecture pendant une requête combine le relevé physique macOS corrigé et les derniers compteurs MLX des ordonnanceurs, puis ajoute les processus externes. Le getter dans scheduler.py renvoie la dernière valeur mémorisée. Aucun âge associé à cette valeur dans le chemin examiné. Une réponse rapide ne suffit donc pas à établir D122. Exiger une date de collecte du composant le plus ancien avant de permettre le parallélisme.
 
 Après la borne précédente du 26 à 16 h 18 min 34,027 s et jusqu’au 27 à 00 h 37 min 11,520 s CET, 383 fins de chat Inkling supplémentaires et 727 activations MTP tous modèles confondus (690 puis 37), toutes de taille initiale un. Aucune ligne « cancelled, aborting » ou « Hard memory pressure: aborted » sur ce complément. La récupération en lot reste ouverte. Aucun envoi de génération ni modification du Studio.
+
+### Temps moteur du Studio · journée du 27 décembre 2026
+
+Le 28 décembre, lecture passive du journal oMLX du 27 et des agrégats horaires de usage.sqlite3 en lecture seule sur le Studio, sans journal WAL présent. Fenêtre de minuit à minuit CET. Aucune requête injectée. Sur 1 376 fins de chat, six concernent le petit Qwen3 et restent hors comparaison.
+
+| Modèle | Fins chronométrées | Préremplissage (s) | Génération (s) | Requête oMLX (s) | Médiane journal (s) | P95 journal (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Inkling | 400 | 2 683,41 | 3 612,95 | 6 296,36 | 7,94 | 35,69 |
+| Nano | 415 | 5 348,95 | 787,24 | 6 136,19 | 11,69 | 30,66 |
+| Qwen4 | 555 | 1 591,95 | 1 699,27 | 3 291,22 | 1,98 | 30,14 |
+| Ensemble | 1 370 | 9 624,31 | 6 099,46 | 15 723,77 | | |
+
+Pour chaque modèle les nombres de fins, de requêtes et de requêtes chronométrées concordent. Les durées arrondies du journal totalisent 15 723,73 s. Les écarts absolus par modèle avec les agrégats SQL ne dépassent pas 0,11 s. Parmi ces fins, 12 Inkling et 77 Qwen4 portent le champ stream_model_ttft. Les 12 flux Inkling cumulent 1 936,49 s et le maximum atteint 381,50 s.
+
+Dans server.py de runtime-087, le chronométrage JSON entoure engine.chat après le chargement. Pour le flux, le chronométrage court jusqu’à la fin du générateur. Le préremplissage utilise le délai au premier token quand disponible. Les champs horaires décrivent donc les durées vues par oMLX. Sur 1 372 activations MTP avec taille explicite, toutes commencent à une ligne. Pour 15 paires consécutives, les intervalles reconstruits depuis la fin et la durée se recouvrent de plus de 100 ms. Cela ne démontre pas une exécution simultanée sur GPU.
+
+Contrôle secondaire sur une activation suivie d’un bilan MTP de même UID, motif de fin identique au chat suivant et un token supplémentaire, hors transitions détectées. Les 387 rapprochements Inkling couvrent 4 322,41 s de chat contre 3 198,25 s de compteurs backbone, MTP, échantillonnage et cache cumulés. Les 414 Nano donnent 6 112,11 s contre 743,17 s, les 475 Qwen4 donnent 1 382,90 s contre 989,80 s. Le rapprochement reste indirect. Les compteurs partiels ne permettent pas de déterminer le temps GPU exclusif.
+
+Pour D100 et D102, conserver séparément les temps de transport CM04 et les durées internes oMLX. Il manque encore des bornes d’exécution corrélées à la tentative et aux autres demandes simultanées pour répartir les périodes communes sans double compte.
+
+### Coût des transitions et attente du 27 décembre 2026
+
+Mesure passive sur le Mac Studio le 28 décembre, journée civile précédente en CET. Le journal oMLX contient 174 chargements terminés dont 170 pour les trois modèles étudiés. Pour chaque cible, le chronomètre part de la première éviction explicitement destinée à lui faire de la place, à défaut du début de chargement, et s’arrête à la fin de chargement du même modèle. Les évictions successives sont regroupées. Les durées de transition sont des intervalles muraux, pas des durées GPU exclusives.
+
+| Cible | Modèles évincés | Nombre | Médiane (s) | P95 (s) |
+| --- | --- | ---: | ---: | ---: |
+| Inkling | Aucun explicite | 25 | 3,037 | 5,266 |
+| Inkling | Nano | 18 | 3,817 | 18,138 |
+| Qwen4 | Aucun explicite | 23 | 3,681 | 4,877 |
+| Qwen4 | Nano | 41 | 4,420 | 12,798 |
+| Nano | Aucun explicite | 6 | 8,738 | 9,335 |
+| Nano | Inkling | 7 | 9,828 | 10,914 |
+| Nano | Qwen4 | 15 | 9,806 | 18,164 |
+| Nano | Inkling et Qwen4 | 34 | 10,657 | 18,970 |
+| Nano | Inkling et petit Qwen3 | 1 | 11,154 | 11,154 |
+
+Médiane basse et P95 au rang supérieur. Le P95 correspond au maximum pour les petits effectifs. Les 170 transitions cumulent 1 192,453 s dont 219,941 s avant le chargement proprement dit et 972,512 s de chargement. Médiane globale 4,619 s, P95 12,796 s, maximum 19,331 s. Les 116 cas avec éviction cumulent 965,666 s. Le cas avec Qwen3 est exclu de la simulation à trois modèles.
+
+**File centrale.** Le journal SQLite courant perdait ses premières entrées pendant les lectures. L’archive du Monitor permet de retrouver la journée complète avec 763 entrées, 761 admissions achevées, deux annulations après 25,478 et 51,200 s, aucune expiration enregistrée. Le fichier du serveur ne redéfinit pas les valeurs par défaut de 300 s en file et 600 s au total trouvées dans les copies du code CM02. Le client peut renoncer plus tôt. Aucune hypothèse sur le motif des deux annulations.
+
+Rapprochement en mémoire sur le Studio par identifiant de file entre l’archive et les compteurs d’appels, puis par unique fin de chat dans l’intervalle de tentative, modèle et nombres de tokens d’entrée et de sortie concordants. Les 761 fins sont distinctes et les tentatives centrales ne se chevauchent pas. La correspondance avec oMLX reste indirecte. Aucune donnée individuelle exportée.
+
+| Modèle | Nombre | Attente médiane / P95 (s) | Tentative médiane / P95 (s) | Chat oMLX médiane / P95 (s) | Charges incluses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen4 | 412 | 0,030 / 0,060 | 1,923 / 15,181 | 1,770 / 10,360 | 41 |
+| Nano | 81 | 0,044 / 2,832 | 29,095 / 42,300 | 21,880 / 31,250 | 35 |
+| Inkling | 268 | 0,040 / 0,055 | 8,926 / 20,890 | 7,920 / 17,710 | 2 |
+| Ensemble | 761 | 0,040 / 0,060 | 5,040 / 30,874 | 3,570 / 29,820 | 78 |
+
+L’attente va de l’entrée à l’admission. Son maximum atteint 53,430 s. Dix-sept attentes atteignent une seconde, neuf atteignent dix secondes et six atteignent trente secondes. Le délai admission-début de tentative est de 6 ms en médiane. Le signal de changement de modèle est présent dans 68 des 78 tentatives avec chargement et dans 80 autres sans chargement corrélé. Il ne suffit donc pas pour facturer une transition.
+
+Sur 6 288,958 s entre début et fin de tentative, on retrouve 5 300,870 s de chat et 621,967 s de transitions ciblées entièrement contenues entre le début et la fin de chat journalisée. Le reliquat de 366,121 s a une médiane de 20 ms, un P95 de 4,759 s et un maximum de 9,989 s. Il dépasse une seconde pour 64 demandes. Ne pas l’attribuer au seul transport, à une attente interne ou au GPU sans autre instrumentation. Le temps exclusif GPU et la répartition des recouvrements hors file centrale restent ouverts.
+
+### Origine du résidu et inactivité du 27 décembre 2026
+
+**Résidu de 366,121 s.** Reprise sur le Studio des 761 rapprochements, en lecture seule et sans conservation des traces individuelles. Pour chaque tentative, on soustrait d’abord de la durée entre début de tentative et journalisation de fin de chat la durée de chat publiée et les transitions ciblées. On mesure séparément la durée entre cette ligne de journal et la clôture de la tentative SQLite. Le premier terme est un écart de chronométrage. Il ne localise pas à lui seul un délai avant génération.
+
+| Composante | Nombre | Cumul | Médiane |
+| --- | ---: | ---: | ---: |
+| Écart supérieur à 1 s, avec réveil de maintenance à ±1 s de l’intervalle | 64 | 329,929 s | 4,782 s |
+| Autres écarts avec chargement | 69 | 18,476 s | 130 ms |
+| Autres écarts sans chargement | 628 | 12,955 s | 13 ms |
+| Fin de chat jusqu’à clôture SQLite, toutes tentatives | 761 | 4,761 s | 5 ms |
+
+**Vérification de la piste macOS.** Le premier filtrage textuel de pmset incluait aussi des lignes techniques contenant le mot Wake. Le contrôle final exige les colonnes d’événement Sleep et DarkWake et les libellés d’entrée en veille et de sortie de Deep Idle. Sur 606 paires du jour, les réveils associés aux 64 écarts longs suivent tous une entrée Maintenance Sleep. Sans tolérance, 58 intervalles contiennent le réveil (301,197 s d’écart cumulé), aucun des 697 autres. Avec une seconde de tolérance de chaque côté, adaptée à la résolution de pmset, on retrouve les six restants (28,732 s), sans autre correspondance. À cinq secondes, 25 intervalles courts sont aussi associés. Parmi les écarts longs, 39 concernent Inkling, 13 Nano et 12 Qwen4. Seuls neuf incluent un chargement.
+
+Le lien avec la gestion d’énergie est fort. Les événements SQLite utilisent l’heure civile et oMLX mesure la durée avec perf_counter. Pour 50 des 64 cas, le moteur a déjà journalisé l’activation MTP plus de 50 ms avant le début déduit par soustraction de la durée du chat. Cela exclut une interprétation systématique en attente de prétraitement. Les intervalles pmset englobent aussi les transitions de veille et ne coïncident pas exactement avec les écarts. Les 329,929 s (90,1 %) ne sont donc pas une mesure de temps effectivement suspendu. Ne pas les déduire automatiquement des consommations. La préparation, les contrôles du moteur, le transport et la clôture ne sont pas individuellement chronométrés. Une mesure simultanée des horloges aux deux bornes serait nécessaire pour isoler les contributions exactes.
+
+**Déchargements.** Le délai d’inactivité global configuré est 900 s. Dans engine_pool.py, le délai propre au modèle prévaut. Le contrôle compare l’heure au dernier accès et épargne notamment les modèles épinglés, occupés ou encore réservés. Le délai de maintien du GPU à chaud est un réglage distinct. Classification des 176 débuts de déchargement du jour par motif immédiatement précédent.
+
+| Motif | Nombre |
+| --- | ---: |
+| Faire de la place à un autre modèle | 151 |
+| Préremplissage nécessitant de la mémoire | 7 |
+| Pression mémoire explicite | 3 |
+| Expiration du délai d’inactivité | 15 |
+
+Les 15 expirations d’inactivité concernent Qwen4 (9), Nano (3), Inkling (1) et le petit Qwen3 (2). Inactivité annoncée de 901 à 909 s, médiane 902 s. Chaque expiration est suivie du début de déchargement du même modèle. Dans les 30 s, neuf fins explicites, cinq dépassements du délai de stabilisation mémoire et une stabilisation indéterminée. La médiane jusqu’à ce dernier signal est de 2,572 s. Ne pas assimiler ces six issues incertaines à une restitution immédiate de mémoire.
+
+Treize modèles expirés ont été rechargés plus tard le même jour. Délai médian avant le début du rechargement de 2 708,028 s. Ces treize chargements cumulent 57,240 s, ou 90,359 s avec évictions. Ce coût n’est pas intégralement évitable, une autre cause d’éviction aurait pu intervenir. Les deux autres observations sont censurées à la fin de journée. Aucun réglage d’énergie ou d’inactivité modifié.
+
+## Studio · Veille et accès directs du 28 décembre 2026
+
+À 23 h 20 min 58 s CET, activation de l’agent de session `~/Library/LaunchAgents/local.studio.prevent-idle-sleep.plist` sur le Studio. Il exécute `/usr/bin/caffeinate -is` sous le compte connecté. Le changement global par `pmset` exigeait une authentification administrateur. Le délai système enregistré reste donc de 1 min. Les assertions système et inactivité sont actives, celle de l’écran est absente. La veille écran reste à 10 min. La protection reprend à la connexion et ne couvre pas l’écran de connexion avant ouverture de session. Pour revenir au comportement initial, décharger cet agent avec launchctl bootout puis retirer son seul fichier plist.
+
+Le dernier événement de veille observé à 23 h 26 date de 23 h 20 min 40 s, avant activation. Aucune génération injectée ni modification des services. Entre 23 h 20 min 58 s et 23 h 25 min 58 s, les 18 fins de chat oMLX correspondent à la file locale UniversRobot du Mini. Aucune demande enregistrée dans le Monitor central pendant cette fenêtre.
+
+| Modèle | Appels | Sortie en tokens | Médiane oMLX de génération | Durée médiane journalisée par oMLX |
+|---|---:|---:|---:|---:|
+| Qwen4 | 7 | 13–19 | 181,5 tokens/s | 0,34 s |
+| Inkling | 11 | 10–22 | 87,5 tokens/s | 0,50 s |
+
+Le processus `tommy_recurring_profiles.py` a été vu sur le port local 17891 du Mini, transféré par SSH au relais 18081 puis à oMLX sur 8081. Seize fins de transport de `tommy_recurring_publication` correspondent aux fins locales à moins de 500 ms. Deux appels Inkling ne sont pas attribués à une tâche précise. Les réponses courtes et l’absence de trafic central empêchent de déduire un gain de performance de la passerelle.
+
+Dans l’heure précédente, les 44 générations Gemma observées concordent avec les intervalles UniversRobot et la tâche `robot_translation_prepare`. Cette activité recouvre les longues requêtes Qwen de Paseo, elles-mêmes visibles dans la file centrale. Les rapprochements utilisent l’empreinte du modèle, l’intervalle local et les horaires de transport. Les chevauchements imposent de vérifier la file centrale et les volumes de tokens avant attribution. Il n’existe pas d’identifiant unique commun aux trois journaux.
+
+## Attribution des appels directs du 28 décembre 2026
+
+Sur le Studio, entre 11 h 00 inclus et 23 h 27 exclu (CET), 995 fins de chat oMLX ont été rapprochées des deux files. Ce périmètre couvre les générations terminées, hors sondes, embeddings et tentatives sans fin de chat.
+
+| Attribution | Inkling | Qwen4 | Gemma | Nano | Qwen3 0,6B | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| CortexMux central | 287 | 41 | 0 | 68 | 0 | 396 |
+| UniversRobot direct, publication Tommy | 238 | 233 | 0 | 0 | 0 | 471 |
+| UniversRobot direct, préparation de traductions | 0 | 15 | 92 | 0 | 0 | 107 |
+| UniversRobot direct, tâche indéterminée | 14 | 1 | 5 | 0 | 0 | 20 |
+| Origine inconnue | 0 | 0 | 0 | 0 | 1 | 1 |
+| Total | 539 | 290 | 97 | 68 | 1 | 995 |
+
+Priorité au rapprochement central par intervalle d’inférence, modèle et nombres de tokens entrants et sortants. Pour les 598 autres correspondances UniversRobot, chaque fin oMLX tombe dans un intervalle local distinct de même empreinte de modèle. Pour 578 de ces intervalles, un événement distinct de fin de transport suit la fin locale dans les 500 ms. Cela donne une attribution temporelle, sans identifiant de bout en bout. Les deux appels Inkling encore indéterminés du contrôle précédent sont compris dans les 14.
+
+Le processus du Mini exécutant `scripts/tommy_recurring_profiles.py` a été vu sur le port 17891. Le tunnel SSH correspondant aboutit au relais 18081 du Studio puis à oMLX sur 8081. La tâche `tommy_recurring_publication` représente 78,8 % des 598 appels directs attribués à UniversRobot. La tâche `robot_translation_prepare` concentre 92 des 97 fins Gemma. Les 68 fins Nano concordent avec la file centrale. Les appels Paseo présents dans le Monitor ne constituent pas une preuve d’accès direct.
+
+À 21 h 41 min 16 s, la fin de génération Qwen3 0,6B de 404 tokens ne concorde avec aucune des deux files. Les statistiques horaires d’oMLX ne donnent pas l’identité du client. Ne pas attribuer cet appel à une application sans autre trace.
+
+## Monitor · Débit de génération et débit d’appel
+
+Correction du 28 décembre sur le Monitor du Studio et dans la préversion 1.5. Le délai d’attente précède l’admission. Le total inclut cette attente. « Appel · tok/s » conserve le quotient du nombre de tokens produits par la durée entre début et fin d’inférence, hors file, avec chargement, préparation du contexte et suspensions éventuelles. « oMLX · tok/s » reprend la vitesse de génération publiée par le moteur.
+
+La corrélation exige un modèle identique, les deux comptages de tokens et une fin de génération dans la fenêtre de l’inférence. Le Monitor ne conserve en mémoire que les métriques du journal courant et des sept dernières rotations disponibles. Les mesures absentes, ambiguës, les tentatives multiples et les embeddings ne donnent pas de débit de génération. Le tiret évite de substituer le débit de l’appel. Sans identifiant commun, cette correspondance technique n’est pas une preuve d’identité absolue.
+
+Les moyennes portent sur la sélection filtrée avant pagination. Le débit global oMLX est le total des tokens divisés par la somme des durées de génération estimées à partir des débits arrondis du moteur. Les nombres de mesures sont affichés séparément. Les champs historiques tps et average_tps restent compatibles. Les nouveaux champs sont generation_tps et generation_samples.
+
+Après mise à jour, la route Tailscale du Monitor retourne 453 mesures de chaque type pour 463 lignes sur 24 h, avec 31,7 tok/s par appel et 51,7 tok/s en génération. Seul le Monitor a été redémarré. Sauvegarde des trois fichiers dans le répertoire privé backup-throughput.yl97KbOB du Monitor sur le Studio.
+
+## Monitor · Durées par requête
+
+Le champ phases expose les durées disponibles en secondes. L’attente (wait) va de l’entrée en file à l’admission. Le chargement (loading) exige une seule paire ordonnée de début et fin du même modèle dans l’appel, avant le traitement oMLX. Il est mesuré en temps mural, veille éventuelle comprise. Un tiret signifie que la durée n’a pas pu être isolée.
+
+Le prétraitement (preprocessing) couvre tout le délai moteur avant le premier token, y compris les préparatifs du contexte. Si le journal contient stream_model_ttft, le Monitor reprend ce délai (model_ttft) et le retranche du temps moteur pour obtenir la génération (generation). Sinon il estime la génération par tokens produits divisés par le débit arrondi et en déduit le prétraitement. Le signe ≈ identifie les estimations. Une séparation incompatible avec les arrondis est écartée. Le détail accessible par l’heure indique le solde (other) du total après déduction des phases connues. Il peut inclure des suspensions, des échanges et un chargement non isolé.
+
+Contrôle en lecture seule sur le Studio avant mise à jour du Monitor seul. Sur 3 417 appels rapprochés, 255 chargements isolés et 4 délais au premier token explicites. Après redémarrage du Monitor, les 25 premières lignes via Tailscale présentent les durées moteur. Sauvegarde privée backup-phases.LpGV3jyF.
+
+## Résidence oMLX du Studio · 28 décembre 2026 à 23 h 41 CET
+
+Sur les journaux du 21 au 28 décembre (journée du 28 partielle), les trois modèles principaux cumulent 1 643 chargements terminés, 1 434 événements Evicting et 126 expirations TTL. Les estimations locales d’Inkling et de Qwen4 totalisent 39,08 Gio. Nano seul demande 45,61 Gio avant marge. Le moteur a évincé les deux autres pour l’admettre sous son plafond de 54,81 Gio.
+
+| Modèle | Expirations | Ancien délai | Nouveau délai | Rechargements candidats | Temps de chargement observé pour ces candidats |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen4 | 45 | 15 min | 30 min | 16 | 59,5 s |
+| Inkling | 53 | 15 min | 45 min | 26 | 69,2 s |
+| Nano | 28 | 15 min | 15 min | 0 | 0 s |
+
+Un candidat correspond au prochain début de chargement après expiration, uniquement pour le même modèle, avant le délai supplémentaire diminué de 10 s de marge. Durée murale entre Loading et Loaded. Pour Qwen4, 45 min ne couvrent aucun cas supplémentaire. Pour Inkling, 60 min couvriraient trois cas supplémentaires pour 5,3 s. Ces durées historiques ne garantissent pas un gain net. Prolonger la résidence peut aussi reporter une éviction sur le chemin d’une autre requête. Comparer les rechargements après expiration, le P95 par modèle, les évictions et la pression mémoire sur des journées de trafic comparable.
+
+Modification à chaud via l’administration locale mTLS. Seuls les deux champs ttl_seconds ont changé après comparaison JSON avec la sauvegarde privée backup-residence-umx2soul/model_settings.json dans le répertoire oMLX-8081 du Studio. Aucun épinglage, délai global conservé à 900 s, aucun rechargement demandé ou différé. Pour revenir au réglage initial, envoyer séparément pour les deux modèles un PUT sur /admin/api/models/{model_id}/settings avec le corps JSON `{"ttl_seconds":null}` depuis l’administration locale authentifiée. Vérifier le retour au délai global et la conservation des autres paramètres.

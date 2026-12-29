@@ -1,0 +1,650 @@
+{
+  "legende": {
+    "exit": "Campagne complète après instrumentation de l’expiration du demandeur survivant. Bail de laboratoire de 1 s.",
+    "continuous": "12 blocs de 6 s actives puis vidange. Tableaux par projet P0/P1/P2",
+    "targeted": "true pour signal ciblé, false pour réveil collectif",
+    "share_pct": "Part de temps moteur mesurée avant vidange",
+    "clock": "Durées en ns, vidange comprise",
+    "services": "Services terminés, vidange comprise",
+    "p95_ms": "Attente par projet, en ms"
+  },
+  "exit": [
+    {
+      "phase": "waiting",
+      "attempts": 10,
+      "fenced": false,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1049765625,
+        "continuous": 1049762479,
+        "wall": 1049773000,
+        "sleep": -3146,
+        "adjustment": 10521,
+        "span": 10875
+      }
+    },
+    {
+      "phase": "active",
+      "attempts": 11,
+      "fenced": true,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1154823375,
+        "continuous": 1154821188,
+        "wall": 1154831000,
+        "sleep": -2187,
+        "adjustment": 9812,
+        "span": 10792
+      }
+    },
+    {
+      "phase": "rollback",
+      "attempts": 11,
+      "fenced": true,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1154562959,
+        "continuous": 1154562416,
+        "wall": 1154573000,
+        "sleep": -543,
+        "adjustment": 10584,
+        "span": 9333
+      }
+    },
+    {
+      "phase": "commit",
+      "attempts": 1,
+      "fenced": false,
+      "clock": {
+        "kind": "normal",
+        "uptime": 107219541,
+        "continuous": 107218874,
+        "wall": 107221000,
+        "sleep": -667,
+        "adjustment": 2126,
+        "span": 8417
+      }
+    },
+    {
+      "phase": "waiting",
+      "waiting_expired": true,
+      "clock": {
+        "kind": "sleep",
+        "uptime": 2628945000,
+        "continuous": 7328469312,
+        "wall": 7328530000,
+        "sleep": 4699524312,
+        "adjustment": 60688,
+        "span": 12209
+      }
+    },
+    {
+      "phase": "active",
+      "attempts": 11,
+      "fenced": true,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1156465583,
+        "continuous": 1156463583,
+        "wall": 1156475000,
+        "sleep": -2000,
+        "adjustment": 11417,
+        "span": 10167
+      }
+    },
+    {
+      "phase": "rollback",
+      "attempts": 11,
+      "fenced": true,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1152634167,
+        "continuous": 1152631854,
+        "wall": 1152642000,
+        "sleep": -2313,
+        "adjustment": 10146,
+        "span": 12459
+      }
+    },
+    {
+      "phase": "commit",
+      "attempts": 1,
+      "fenced": false,
+      "clock": {
+        "kind": "normal",
+        "uptime": 106656042,
+        "continuous": 106656000,
+        "wall": 106656000,
+        "sleep": -42,
+        "adjustment": 0,
+        "span": 3666
+      }
+    },
+    {
+      "phase": "waiting",
+      "attempts": 10,
+      "fenced": false,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1041936667,
+        "continuous": 1041937812,
+        "wall": 1041944000,
+        "sleep": 1145,
+        "adjustment": 6188,
+        "span": 11542
+      }
+    },
+    {
+      "phase": "active",
+      "attempts": 11,
+      "fenced": true,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1154329250,
+        "continuous": 1154327896,
+        "wall": 1154338000,
+        "sleep": -1354,
+        "adjustment": 10104,
+        "span": 10458
+      }
+    },
+    {
+      "phase": "rollback",
+      "attempts": 11,
+      "fenced": true,
+      "clock": {
+        "kind": "normal",
+        "uptime": 1151219750,
+        "continuous": 1151218749,
+        "wall": 1151229000,
+        "sleep": -1001,
+        "adjustment": 10251,
+        "span": 8667
+      }
+    },
+    {
+      "phase": "commit",
+      "attempts": 1,
+      "fenced": false,
+      "clock": {
+        "kind": "normal",
+        "uptime": 106350125,
+        "continuous": 106350208,
+        "wall": 106351000,
+        "sleep": 83,
+        "adjustment": 792,
+        "span": 3417
+      }
+    }
+  ],
+  "continuous": [
+    {
+      "targeted": false,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "sleep",
+        "uptime": 7878136000,
+        "continuous": 12319809104,
+        "wall": 12319911000,
+        "sleep": 4441673104,
+        "adjustment": 101896,
+        "span": 8958
+      },
+      "notifications": 0,
+      "fallbacks": 0,
+      "share_pct": [
+        33.29,
+        33.38,
+        33.33
+      ],
+      "services": [
+        139,
+        245,
+        710
+      ],
+      "p95_ms": [
+        2242.59,
+        113.28,
+        34.03
+      ],
+      "max_ms": [
+        2552.72,
+        121.75,
+        38.75
+      ]
+    },
+    {
+      "targeted": true,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6185622750,
+        "continuous": 6185623812,
+        "wall": 6185674000,
+        "sleep": 1062,
+        "adjustment": 50188,
+        "span": 11625
+      },
+      "notifications": 1406,
+      "fallbacks": 973,
+      "share_pct": [
+        33.46,
+        33.28,
+        33.27
+      ],
+      "services": [
+        184,
+        320,
+        903
+      ],
+      "p95_ms": [
+        754.53,
+        86.45,
+        20.78
+      ],
+      "max_ms": [
+        762.36,
+        93.52,
+        24.2
+      ]
+    },
+    {
+      "targeted": false,
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6241011916,
+        "continuous": 6241010771,
+        "wall": 6241063000,
+        "sleep": -1145,
+        "adjustment": 52229,
+        "span": 9042
+      },
+      "notifications": 0,
+      "fallbacks": 0,
+      "share_pct": [
+        49.98,
+        25.01,
+        25.01
+      ],
+      "services": [
+        198,
+        183,
+        528
+      ],
+      "p95_ms": [
+        643.97,
+        149.94,
+        32.5
+      ],
+      "max_ms": [
+        648.19,
+        160.75,
+        35.99
+      ]
+    },
+    {
+      "targeted": true,
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6177044750,
+        "continuous": 6177043604,
+        "wall": 6177095000,
+        "sleep": -1146,
+        "adjustment": 51396,
+        "span": 8208
+      },
+      "notifications": 1266,
+      "fallbacks": 951,
+      "share_pct": [
+        50.06,
+        24.97,
+        24.97
+      ],
+      "services": [
+        284,
+        258,
+        725
+      ],
+      "p95_ms": [
+        447.23,
+        107.19,
+        21.07
+      ],
+      "max_ms": [
+        454.01,
+        112.92,
+        23.36
+      ]
+    },
+    {
+      "targeted": true,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6190987334,
+        "continuous": 6190987187,
+        "wall": 6191039000,
+        "sleep": -147,
+        "adjustment": 51813,
+        "span": 6959
+      },
+      "notifications": 1462,
+      "fallbacks": 956,
+      "share_pct": [
+        33.34,
+        33.35,
+        33.3
+      ],
+      "services": [
+        188,
+        331,
+        944
+      ],
+      "p95_ms": [
+        756.5,
+        87.1,
+        20.65
+      ],
+      "max_ms": [
+        775.4,
+        101.43,
+        25.16
+      ]
+    },
+    {
+      "targeted": false,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6268495541,
+        "continuous": 6268494479,
+        "wall": 6268547000,
+        "sleep": -1062,
+        "adjustment": 52521,
+        "span": 8042
+      },
+      "notifications": 0,
+      "fallbacks": 0,
+      "share_pct": [
+        33.36,
+        33.37,
+        33.27
+      ],
+      "services": [
+        137,
+        239,
+        693
+      ],
+      "p95_ms": [
+        1003.01,
+        115.78,
+        34.4
+      ],
+      "max_ms": [
+        1011.26,
+        129.88,
+        41.1
+      ]
+    },
+    {
+      "targeted": true,
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6182066583,
+        "continuous": 6182065062,
+        "wall": 6182116000,
+        "sleep": -1521,
+        "adjustment": 50938,
+        "span": 8375
+      },
+      "notifications": 1267,
+      "fallbacks": 954,
+      "share_pct": [
+        50.01,
+        25.01,
+        24.98
+      ],
+      "services": [
+        284,
+        257,
+        727
+      ],
+      "p95_ms": [
+        446.79,
+        107.99,
+        21.08
+      ],
+      "max_ms": [
+        451.61,
+        115.03,
+        23.68
+      ]
+    },
+    {
+      "targeted": false,
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6229607500,
+        "continuous": 6229607375,
+        "wall": 6229659000,
+        "sleep": -125,
+        "adjustment": 51625,
+        "span": 5833
+      },
+      "notifications": 0,
+      "fallbacks": 0,
+      "share_pct": [
+        50.11,
+        24.96,
+        24.93
+      ],
+      "services": [
+        204,
+        188,
+        543
+      ],
+      "p95_ms": [
+        616.19,
+        140.01,
+        31.01
+      ],
+      "max_ms": [
+        627.7,
+        150.48,
+        35.17
+      ]
+    },
+    {
+      "targeted": false,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6244063292,
+        "continuous": 6244057104,
+        "wall": 6244113000,
+        "sleep": -6188,
+        "adjustment": 55896,
+        "span": 17709
+      },
+      "notifications": 0,
+      "fallbacks": 0,
+      "share_pct": [
+        33.41,
+        33.31,
+        33.29
+      ],
+      "services": [
+        137,
+        241,
+        698
+      ],
+      "p95_ms": [
+        1033.02,
+        126.52,
+        33.98
+      ],
+      "max_ms": [
+        1092.82,
+        160.17,
+        64.04
+      ]
+    },
+    {
+      "targeted": true,
+      "weights": [
+        1,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6187453500,
+        "continuous": 6187452541,
+        "wall": 6187504000,
+        "sleep": -959,
+        "adjustment": 51459,
+        "span": 13917
+      },
+      "notifications": 1425,
+      "fallbacks": 981,
+      "share_pct": [
+        33.4,
+        33.31,
+        33.29
+      ],
+      "services": [
+        184,
+        325,
+        917
+      ],
+      "p95_ms": [
+        760.94,
+        86.4,
+        21.11
+      ],
+      "max_ms": [
+        767.44,
+        96.7,
+        23.5
+      ]
+    },
+    {
+      "targeted": false,
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6252056625,
+        "continuous": 6252056187,
+        "wall": 6252108000,
+        "sleep": -438,
+        "adjustment": 51813,
+        "span": 8959
+      },
+      "notifications": 0,
+      "fallbacks": 0,
+      "share_pct": [
+        49.96,
+        25.06,
+        24.98
+      ],
+      "services": [
+        198,
+        183,
+        528
+      ],
+      "p95_ms": [
+        638.65,
+        145.49,
+        32.78
+      ],
+      "max_ms": [
+        643.6,
+        152.91,
+        36.19
+      ]
+    },
+    {
+      "targeted": true,
+      "weights": [
+        2,
+        1,
+        1
+      ],
+      "clock": {
+        "kind": "normal",
+        "uptime": 6178711708,
+        "continuous": 6178710125,
+        "wall": 6178762000,
+        "sleep": -1583,
+        "adjustment": 51875,
+        "span": 8417
+      },
+      "notifications": 1266,
+      "fallbacks": 964,
+      "share_pct": [
+        50.01,
+        25,
+        24.99
+      ],
+      "services": [
+        282,
+        259,
+        726
+      ],
+      "p95_ms": [
+        448.25,
+        105.52,
+        21.07
+      ],
+      "max_ms": [
+        454.91,
+        113.65,
+        23.86
+      ]
+    }
+  ]
+}

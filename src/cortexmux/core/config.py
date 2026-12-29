@@ -414,6 +414,18 @@ class ServerModel(BaseModel):
     kind: Literal["text", "embeddings", "systemone"] = "text"
     studio_profile: bool = False
     capture_private: bool = False
+    omlx_limits: bool = False
+    legacy_max_tokens: int | None = Field(None, ge=1)
+    max_tokens: int | None = Field(None, ge=1)
+
+    @model_validator(mode="after")
+    def check_limits(self) -> ServerModel:
+        """Keep legacy catalog values separate from live generation policy."""
+        if self.omlx_limits and self.kind != "text":
+            raise ValueError("oMLX limits require a text alias")
+        if self.legacy_max_tokens is not None and not self.omlx_limits:
+            raise ValueError("legacy_max_tokens requires omlx_limits")
+        return self
 
 
 class ServerConfig(BaseModel):
@@ -425,6 +437,9 @@ class ServerConfig(BaseModel):
     port: int = Field(18787, ge=1024, le=65535)
     max_tokens: int = Field(16384, ge=1, le=65536)
     max_requests: int = Field(64, ge=1, le=512)
+    text_body_bytes: int = Field(1048576, ge=1024, le=64 * 1024**2)
+    text_response_bytes: int = Field(2000000, ge=1024, le=64 * 1024**2)
+    chat_messages: int = Field(128, ge=1, le=4096)
 
     @field_validator("models")
     @classmethod

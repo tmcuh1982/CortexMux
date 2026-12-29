@@ -89,7 +89,7 @@ def describe(config: CortexMuxConfig, alias: str) -> dict[str, Any]:
         "physical_model": target.model,
         "declared_server_version": settings.server_version,
         "operations": operations,
-        "max_tokens": config.server.max_tokens,
+        "max_tokens": target.legacy_max_tokens or target.max_tokens or config.server.max_tokens,
         "tools": False,
         "structured_think": (
             []

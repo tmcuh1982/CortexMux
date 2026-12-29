@@ -87,13 +87,93 @@ with httpx.Client(
 ```
 
 Generation accepts temperature, top_p and max_tokens. Requests default to
-1024 tokens or the configured ceiling if smaller. The example allows 16384
-tokens, 64 concurrent requests including waiting clients and a 1 MiB JSON
-body. Structured output returns parsed JSON after local validation. The HTTP
+1024 tokens or the configured ceiling if smaller. An alias can override the server ceiling with
+`server.models.<alias>.max_tokens`. The example allows 32768 for Qwen and
+16384 elsewhere in static mode. Paseo uses the live gateway default when available.
+Refresh the model catalog after a ceiling change because the binding ID changes.
+With activity policy `wait`, unavailable probes immediately following model
+loading keep the request queued until confirmed idle or the queue deadline.
+Only the probe repeats. The example supports 64 concurrent requests including
+waiting clients and a 1 MiB JSON body. Structured output returns parsed JSON after local validation. The HTTP
 schema subset excludes external references, pattern, combinators and uniqueItems.
 The server returns 429 on saturation, 503 on capacity failure and 504 on
 timeout. Client disconnect during inference may quarantine the upstream
 slot. See [inspection and recovery](inference-queue.md#inspection-and-recovery).
+
+## Live oMLX limits
+
+Enable `omlx_limits = true` on each text alias served by oMLX. For example,
+to migrate an existing Qwen binding, replace its old alias ceiling with
+`legacy_max_tokens` and keep its existing model and provider settings.
+
+```toml
+[server]
+text_body_bytes = 8388608
+text_response_bytes = 8388608
+chat_messages = 4096
+
+[server.models.qwen]
+provider = "mlx_vlm"
+model = "Qwen4-35B-A3B-oQ4e-mtp"
+studio_profile = true
+omlx_limits = true
+legacy_max_tokens = 32768
+# Optional business rule for this alias only
+# max_tokens = 12000
+```
+
+Authenticated GET `/v1/models` adds `capabilities[alias]` alongside the
+unchanged v2 `data` records. Read `max_context_window` for the prompt window,
+`omlx_default_max_tokens` for the upstream output default,
+`default_max_tokens` for the effective default, and `policy_max_tokens` for
+the optional business ceiling. In live mode the v2 record's `max_tokens`
+remains a compatibility value for pinned clients. The server-wide static
+ceiling does not apply. Clients that enforce the old value themselves
+need to adopt the capabilities map to request larger outputs.
+
+The client reads only the configured physical ID from bounded
+`/v1/models/status` responses. Results are cached per client for ten seconds.
+Missing, malformed or duplicate entries yield a null capability and HTTP 503
+on inference. No route substitution occurs. oMLX counts the formatted input
+and checks its context window. Its generation default is not an output maximum.
+The service still enforces admission, deadlines, message and byte limits.
+Live text requests use the same byte limits as static text requests on the
+same gateway. The aggregate in-flight request body budget is 64 MiB.
+Paseo reserves space for system context, retains file-read limits and
+omits the output budget for live aliases. Refresh the session after changing
+the transport limits. A reported window alone does not establish hardware
+capacity for a full-window prompt.
+
+## Structured admission and inference deadlines
+
+On a queued MLX route, `/v1/structured` accepts optional positive
+`queue_timeout_seconds` and `inference_timeout_seconds` (up to 3600 each).
+The first can shorten the configured queue deadline. The second runs for
+each admitted engine call. Provider timeouts and the overall queue safety
+limit still apply. The HTTP read timeout must cover both phases plus overhead.
+
+When a requested queue deadline expires before any attempt, HTTP 504
+`queue_timeout` carries a terminal audit with `inference_started: false`,
+a queue ID and no attempts. Check the correlation ID, binding, alias, provider
+and operation before allowing one new admission with a fresh correlation ID.
+The same proof may be read from the authenticated request history while retained.
+A generic timeout, empty attempt list alone, disconnection, missing receipt
+or inference error never authorizes replay.
+
+## Continuing a truncated chat
+
+For text chat only, send `X-CortexMux-Partial: 1` to request partial output.
+A verified model response ending with `length` returns HTTP 422 with
+`error.type=output_truncated`. The optional top-level `partial_content`
+contains unfinished assistant text. It is absent from the audit and recovery
+endpoint. Do not treat it as a complete answer or execute tool instructions
+from it. Structured requests still require complete, valid output.
+
+Paseo displays the warning and text together. Send **Continue** in the same
+session to request the next part with a fresh correlation ID. No automatic
+retry occurs. If the exchange exceeds ACP limits, the bridge drops older turns
+and may shorten the original prompt and keep just the tail of the partial answer.
+The model may repeat or omit text at the join.
 
 ## Contract 2
 

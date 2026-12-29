@@ -4,9 +4,22 @@ All notable changes follow Keep a Changelog conventions.
 
 ## [Unreleased]
 
-- Temporarily raise the server-wide output-token ceiling from 4096 to 16384.
+- Discover live oMLX prompt windows and generation defaults for opted-in
+  text aliases. Keep pinned catalog entries stable and allow explicit business
+  caps. Make transport limits configurable and let Paseo inherit live defaults.
+
+- Support separate queue and inference deadlines for queued structured calls.
+  Report a terminal pre-dispatch queue expiry explicitly for safe re-admission.
+
+- Return partial chat text on explicit request when output reaches the token
+  limit. Paseo shows the warning and supports a manual Continue prompt.
+
+- Wait through temporary dashboard outages during model loading before dispatch.
+- Request 16384 tokens for Qwen in Paseo and allow a per-alias ceiling of 32768
+  for Qwen in the example server configuration.
+- Raise the default server output-token ceiling from 4096 to 16384.
   The 1024-token default for requests without an explicit `max_tokens` is
-  unchanged, and no per-model ceiling is introduced yet. Because the ceiling
+  unchanged. Because the ceiling
   is part of each model entry's `binding_id`, clients pinning a binding must
   re-read the authenticated catalog after deployment; expect a 409 binding
   mismatch until then. Reverting means restoring 4096 in the server config
